@@ -29,6 +29,34 @@ export function capacityViewerRouteDecision(pathname: string): "allow" | "redire
   return "redirect";
 }
 
+/**
+ * Where a signed-in staff request should go.
+ * A forced password change wins, including for a capacity viewer, so they can
+ * finish /change-password. After that flag is clear, every other page sends
+ * a capacity viewer back to Team capacity.
+ * `null` means the request can stay where it is.
+ */
+export function staffGateAfterSignIn(input: {
+  role: string;
+  mustChangePassword: boolean;
+  pathname: string;
+}): "/change-password" | typeof CAPACITY_VIEWER_HOME | null {
+  if (input.mustChangePassword) {
+    const path = normalizePath(input.pathname);
+    if (path !== "/change-password") return "/change-password";
+    return null;
+  }
+  if (!isCapacityViewerRole(input.role)) return null;
+  if (!input.pathname) return null;
+  if (capacityViewerRouteDecision(input.pathname) === "redirect") return CAPACITY_VIEWER_HOME;
+  return null;
+}
+
+/** Where sign-in with a temporary password sends someone before they choose a new password. */
+export function afterTemporaryPasswordSignIn(): "/change-password" {
+  return "/change-password";
+}
+
 /** API routes are not the capacity page. Session-backed handlers return 403. */
 export function capacityViewerApiForbidden(pathname: string): boolean {
   const path = normalizePath(pathname);

@@ -25,13 +25,14 @@ export type ReleaseNote = {
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "1.18.48",
-    date: "2026-11-17",
+    date: "2026-12-02",
     summary:
-      "Capacity viewer can open Team capacity and nothing else. An owner or admin assigns the role in Settings.",
+      "Capacity viewer can open Team capacity and nothing else. An owner or admin assigns the role in Settings and can set a temporary password.",
     highlights: [
       "Migration 0040 adds the CAPACITY_VIEWER role. After sign-in they land on /management/capacity. The sidebar lists only Team capacity.",
       "Every other page redirects there. Server actions and session APIs return 403. Edit, hide, reorder, and slip controls are hidden on the capacity page.",
       "Settings → People has a Role control. Choose Capacity viewer. This release does not change anyone's role by itself.",
+      "Settings → People can set a temporary password for an active teammate. It is shown once, must be changed at first sign-in, and is never written to the audit log. An admin cannot set an owner's password.",
     ],
   },
   {

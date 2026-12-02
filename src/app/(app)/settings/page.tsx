@@ -42,7 +42,7 @@ export default async function SettingsPage() {
 
       <div className="mx-auto max-w-3xl space-y-5">
         {canEdit ? <AddTeamMemberForm /> : null}
-        <WorkspaceSettingsForm config={config} people={people} canEdit={canEdit} />
+        <WorkspaceSettingsForm config={config} people={people} canEdit={canEdit} actorRole={me.role} />
 
         <Card>
           <CardHeader

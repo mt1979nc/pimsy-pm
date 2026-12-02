@@ -22,6 +22,7 @@ export default async function SignInPage({
   const { error, callbackUrl } = await searchParams;
   const actor = await getActor();
   if (actor) {
+    if (actor.mustChangePassword) redirect("/change-password");
     if (isCapacityViewerRole(actor.role)) redirect(staffHomeHref(actor.role));
     const next = safeAppPath(callbackUrl);
     if (next) redirect(next);

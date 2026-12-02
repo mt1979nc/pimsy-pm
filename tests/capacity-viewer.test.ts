@@ -117,7 +117,7 @@ describe("capacity viewer mutation rejection", () => {
       }
       expect(text, name).not.toMatch(/await requireUser\(/);
       expect(text, name).toMatch(
-        /requireMutatingStaff|requireMutatingUser|requirePortfolioAccess|requireAdmin/,
+        /requireMutatingStaff|requireMutatingUser|requirePortfolioAccess|requireAdmin|planTemporaryPassword/,
       );
     }
   });

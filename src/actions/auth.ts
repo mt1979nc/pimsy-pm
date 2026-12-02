@@ -21,7 +21,8 @@ import { sendEmail, passwordResetEmail } from "@/lib/email";
 import { writePasswordResetLink } from "@/lib/reset-link";
 import { audit } from "@/lib/audit";
 import { safeAppPath } from "@/lib/path-deep-links";
-import { staffHomeHref } from "@/lib/day-to-day";
+import { afterTemporaryPasswordSignIn, isCapacityViewerRole } from "@/lib/capacity-viewer";
+import { afterForcedPasswordChange, staffHomeHref } from "@/lib/day-to-day";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -74,8 +75,8 @@ export async function signInWithPassword(
   await createDatabaseSession(user.id);
   await db.update(users).set({ lastSeenAt: new Date() }).where(eq(users.id, user.id));
 
-  if (user.mustChangePassword) redirect("/change-password");
-  const next = safeAppPath(formData.get("callbackUrl")?.toString());
+  if (user.mustChangePassword) redirect(afterTemporaryPasswordSignIn());
+  const next = isCapacityViewerRole(user.role) ? null : safeAppPath(formData.get("callbackUrl")?.toString());
   redirect(next ?? landingPathFor(user.role));
 }
 
@@ -275,6 +276,6 @@ export async function changeOwnPassword(
     summary: isNew ? "Set a password" : "Changed password",
   });
 
-  if (wasForced) redirect(landingPathFor(user.role));
+  if (wasForced) redirect(afterForcedPasswordChange(user.role));
   return { ok: true };
 }

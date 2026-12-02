@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/guard";
 import { canSeePortfolio, canManageTemplates, isCapacityViewer } from "@/lib/authz";
-import { CAPACITY_VIEWER_HOME, capacityViewerRouteDecision } from "@/lib/capacity-viewer";
+import { staffGateAfterSignIn } from "@/lib/capacity-viewer";
 import { unreadThreadCount } from "@/lib/threads";
 import { StaffSidebar } from "@/components/staff-sidebar";
 import { StaffUtilityBar } from "@/components/staff-utility-bar";
@@ -16,12 +16,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireStaff();
-  if (actor.mustChangePassword) redirect("/change-password");
   const viewer = isCapacityViewer(actor);
-  if (viewer) {
-    const path = (await headers()).get("x-pathname") ?? "";
-    if (path && capacityViewerRouteDecision(path) === "redirect") redirect(CAPACITY_VIEWER_HOME);
-  }
+  const gate = staffGateAfterSignIn({
+    role: actor.role,
+    mustChangePassword: !!actor.mustChangePassword,
+    pathname: (await headers()).get("x-pathname") ?? "",
+  });
+  if (gate) redirect(gate);
   const unread = viewer ? 0 : await unreadThreadCount(actor);
   const showPortfolio = canSeePortfolio(actor);
   const showArchivedModules = archivedModulesEnabled();

@@ -22,6 +22,12 @@ export function dayToDayEnabled(): boolean {
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 
+/** After a forced password change, customers return to the portal and staff to their home. */
+export function afterForcedPasswordChange(role: string): string {
+  if (role === "CUSTOMER") return "/portal";
+  return staffHomeHref(role);
+}
+
 /**
  * Where staff land. Customers stay on the portal when that module is restored.
  * While archives are off, Portfolio (`/reports`) is hidden, so leadership lands
