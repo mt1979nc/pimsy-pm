@@ -10,6 +10,7 @@
  */
 
 import { archivedModulesEnabled } from "@/lib/archived-modules";
+import { CAPACITY_VIEWER_HOME, isCapacityViewerRole } from "@/lib/capacity-viewer";
 
 const PORTFOLIO_ROLES = new Set(["OWNER", "ADMIN", "MANAGER"]);
 
@@ -21,6 +22,12 @@ export function dayToDayEnabled(): boolean {
   return raw === "1" || raw === "true" || raw === "yes" || raw === "on";
 }
 
+/** After a forced password change, customers return to the portal and staff to their home. */
+export function afterForcedPasswordChange(role: string): string {
+  if (role === "CUSTOMER") return "/portal";
+  return staffHomeHref(role);
+}
+
 /**
  * Where staff land. Customers stay on the portal when that module is restored.
  * While archives are off, Portfolio (`/reports`) is hidden, so leadership lands
@@ -28,6 +35,7 @@ export function dayToDayEnabled(): boolean {
  * PATH_ARCHIVED_MODULES and PATH_DAY_TO_DAY are on.
  */
 export function staffHomeHref(role: string): string {
+  if (isCapacityViewerRole(role)) return CAPACITY_VIEWER_HOME;
   if (!archivedModulesEnabled()) {
     if (PORTFOLIO_ROLES.has(role)) return "/management";
     return "/settings";
