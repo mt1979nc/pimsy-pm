@@ -14,13 +14,13 @@ describe("staff Update History source", () => {
       version: string;
     };
     expect(APP_VERSION).toBe(pkg.version);
-    expect(APP_VERSION).toBe("1.18.48");
+    expect(APP_VERSION).toBe("1.18.49");
     expect(APP_VERSION).toMatch(/^1\.18\./);
     expect(currentRelease().version).toBe(APP_VERSION);
     expect(RELEASE_NOTES[0]?.version).toBe(APP_VERSION);
-    expect(RELEASE_NOTES[0]?.summary).toMatch(/Capacity viewer/);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/0040/);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/403/);
+    expect(RELEASE_NOTES[0]?.summary).toMatch(/Roster/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/Handed off/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/No schema migrate/i);
   });
 
   it("lists releases newest-first with unique versions", () => {

@@ -6,7 +6,7 @@ import { fmtShort } from "@/lib/dates";
 import { formatRosterSlipDays } from "@/lib/engagement-roster";
 import { formatOwnerShares } from "@/lib/co-lead";
 import { PRISM_STATUS_LABELS, type PrismStatus } from "@/lib/prism-status";
-import type { RosterSortColumn, RosterSortDirection } from "@/lib/roster-view";
+import { rosterHandedOffLabel, type RosterSortColumn, type RosterSortDirection } from "@/lib/roster-view";
 
 export type EngagementRow = {
   id: string;
@@ -33,6 +33,10 @@ export type EngagementRow = {
   effectivePrismStatus: PrismStatus;
   prismNote: string | null;
   slipDays: number;
+  projectStatus?: string | null;
+  customerStatus?: string | null;
+  currentPhase?: string | null;
+  capacityHandoffOn?: Date | string | null;
 };
 
 function statusTone(s: PrismStatus): "green" | "amber" | "neutral" | "slate" {
@@ -112,6 +116,7 @@ export function EngagementRosterTable({
           {rows.map((row) => {
             const customer = row.customerName ?? row.name;
             const owners = ownersLabel(row);
+            const handedOff = rosterHandedOffLabel(row);
             return (
               <tr key={row.id} className="hover:bg-brand-soft/70">
                 <td className={`${td} truncate font-medium tabular-nums text-ink`} title={row.acronym}>
@@ -164,6 +169,11 @@ export function EngagementRosterTable({
                       </span>
                     ) : null}
                   </div>
+                  {handedOff ? (
+                    <div className="mt-0.5 truncate text-[11px] text-ink-3" title={handedOff}>
+                      {handedOff}
+                    </div>
+                  ) : null}
                 </td>
                 <td className={`${td} text-right tabular-nums text-ink-2`}>
                   <SheetText value={formatRosterSlipDays(row.slipDays)} label="No slip days" />
