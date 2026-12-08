@@ -18,7 +18,10 @@ export default async function ManagementEngagementsPage() {
         </LinkButton>
       </div>
       <Card className="min-w-0">
-        <CardHeader title="Roster" subtitle="Sort a column or filter the list. The address keeps both." />
+        <CardHeader
+          title="Roster"
+          subtitle="Active hides sites handed off to support. Handed off and All are in the address bar with the other filters."
+        />
         <div className="px-4 pb-4">
           <Suspense fallback={null}>
             <RosterBoard rows={rows} statuses={config.statuses} />

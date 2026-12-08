@@ -1,7 +1,18 @@
 /**
  * Prism roster sort and filter. Blanks stay last in both directions.
  * The page stores the same shape in the URL query.
+ *
+ * Handed off (out of the default Active list) is any of:
+ * - project status COMPLETED (also set by Hand off to Support)
+ * - capacityHandoffOn on or before today (`isRemovedFromCapacity`)
+ * - recorded capacity phase `complete`
+ * - prism status or customer status that says live or complete
+ * A go-live date in the past, by itself, does not move the row.
  */
+
+import { isRemovedFromCapacity } from "@/lib/capacity-handoff";
+import { isCapacityPhase } from "@/lib/capacity-phase";
+import { fmtShort } from "@/lib/dates";
 
 export const ROSTER_SORTS = [
   "acronym",
@@ -21,10 +32,15 @@ export const ROSTER_SORTS = [
 export type RosterSortColumn = (typeof ROSTER_SORTS)[number];
 export type RosterSortDirection = "asc" | "desc";
 
+export const ROSTER_STAGES = ["active", "handed-off", "all"] as const;
+export type RosterStage = (typeof ROSTER_STAGES)[number];
+
 export type RosterQuery = {
   q: string;
   owner: string;
   status: string;
+  /** Default Active hides handed-off sites. */
+  stage: RosterStage;
   sort: RosterSortColumn | null;
   dir: RosterSortDirection;
 };
@@ -51,7 +67,62 @@ export type RosterViewRow = {
   targetGoLiveDate: Date | string | null;
   effectivePrismStatus: string;
   slipDays: number;
+  projectStatus?: string | null;
+  customerStatus?: string | null;
+  currentPhase?: string | null;
+  capacityHandoffOn?: Date | string | null;
 };
+
+const STAGES = new Set<string>(ROSTER_STAGES);
+
+function prismSaysLiveOrComplete(status: string | null | undefined): boolean {
+  const key = status?.trim().toLowerCase();
+  return key === "live" || key === "complete";
+}
+
+/** Why this row leaves the Active roster, or null when it stays. */
+export function rosterHandedOffReason(
+  row: Pick<
+    RosterViewRow,
+    "projectStatus" | "customerStatus" | "currentPhase" | "capacityHandoffOn" | "effectivePrismStatus"
+  >,
+  asOf: Date,
+): "completed" | "capacity-handoff" | "phase-complete" | "live" | null {
+  if (row.projectStatus === "COMPLETED") return "completed";
+  if (isRemovedFromCapacity(row.capacityHandoffOn, asOf)) return "capacity-handoff";
+  if (isCapacityPhase(row.currentPhase) && row.currentPhase === "complete") return "phase-complete";
+  if (prismSaysLiveOrComplete(row.effectivePrismStatus) || row.customerStatus === "LIVE") return "live";
+  return null;
+}
+
+export function isRosterHandedOff(
+  row: Pick<
+    RosterViewRow,
+    "projectStatus" | "customerStatus" | "currentPhase" | "capacityHandoffOn" | "effectivePrismStatus"
+  >,
+  asOf: Date = new Date(),
+): boolean {
+  return rosterHandedOffReason(row, asOf) != null;
+}
+
+/** Handoff date when one is stored, otherwise the current go-live. Null when the row is still active. */
+export function rosterHandedOffLabel(
+  row: Pick<
+    RosterViewRow,
+    | "projectStatus"
+    | "customerStatus"
+    | "currentPhase"
+    | "capacityHandoffOn"
+    | "effectivePrismStatus"
+    | "targetGoLiveDate"
+  >,
+  asOf: Date = new Date(),
+): string | null {
+  if (!isRosterHandedOff(row, asOf)) return null;
+  if (row.capacityHandoffOn) return `Handoff ${fmtShort(row.capacityHandoffOn)}`;
+  if (row.targetGoLiveDate) return `Go-live ${fmtShort(row.targetGoLiveDate)}`;
+  return "Handed off";
+}
 
 const SORTS = new Set<string>(ROSTER_SORTS);
 
@@ -64,6 +135,7 @@ export function parseRosterQuery(params: {
     q: (params.get("q") ?? "").trim(),
     owner: (params.get("owner") ?? "").trim(),
     status: (params.get("status") ?? "").trim() || "all",
+    stage: STAGES.has(params.get("stage") ?? "") ? (params.get("stage") as RosterStage) : "active",
     sort: SORTS.has(sortRaw) ? (sortRaw as RosterSortColumn) : null,
     dir: dirRaw === "desc" ? "desc" : "asc",
   };
@@ -74,6 +146,7 @@ export function rosterQueryString(query: RosterQuery): string {
   if (query.q) params.set("q", query.q);
   if (query.owner) params.set("owner", query.owner);
   if (query.status && query.status !== "all") params.set("status", query.status);
+  if (query.stage && query.stage !== "active") params.set("stage", query.stage);
   if (query.sort) {
     params.set("sort", query.sort);
     params.set("dir", query.dir);
@@ -171,9 +244,15 @@ export function rosterPeople(rows: readonly RosterViewRow[]): RosterPerson[] {
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
 
-export function filterRosterRows<T extends RosterViewRow>(rows: readonly T[], query: RosterQuery): T[] {
+export function filterRosterRows<T extends RosterViewRow>(
+  rows: readonly T[],
+  query: RosterQuery,
+  asOf: Date = new Date(),
+): T[] {
   const q = query.q.trim().toLowerCase();
+  const stage = query.stage ?? "active";
   return rows.filter((row) => {
+    if (stage !== "all" && (isRosterHandedOff(row, asOf) ? "handed-off" : "active") !== stage) return false;
     if (query.status && query.status !== "all" && row.effectivePrismStatus !== query.status) return false;
     if (query.owner) {
       const ids = [row.leadId, row.coLeadId, row.thirdSpecialistId];
@@ -196,6 +275,10 @@ export function sortRosterRows<T extends RosterViewRow>(rows: readonly T[], quer
     .map((entry) => entry.row);
 }
 
-export function viewRosterRows<T extends RosterViewRow>(rows: readonly T[], query: RosterQuery): T[] {
-  return sortRosterRows(filterRosterRows(rows, query), query);
+export function viewRosterRows<T extends RosterViewRow>(
+  rows: readonly T[],
+  query: RosterQuery,
+  asOf: Date = new Date(),
+): T[] {
+  return sortRosterRows(filterRosterRows(rows, query, asOf), query);
 }
