@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.49";
+export const APP_VERSION = "1.18.50";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,16 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.50",
+    date: "2026-12-14",
+    summary: "Roster Handed off waits for a handoff date or a completed engagement. Pre go-live is no longer its own tab.",
+    highlights: [
+      "A site stays on Active, including pre-go-live and live sites, until the Handoff date is today or earlier in Chicago, or the engagement status is Completed.",
+      "Going live, a Prism live or complete status, customer LIVE, and a complete phase no longer move the row by themselves. A past go-live date still does not.",
+      "The Pre go-live chip is gone. The status badge stays. An old pre-go-live link opens Active. No schema migrate.",
+    ],
+  },
   {
     version: "1.18.49",
     date: "2026-12-08",

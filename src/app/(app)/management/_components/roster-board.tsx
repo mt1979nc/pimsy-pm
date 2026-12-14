@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { EmptyState, inputClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
+  isHiddenRosterStatusTab,
   isRosterHandedOff,
   nextRosterSort,
   parseRosterQuery,
@@ -43,7 +44,10 @@ export function RosterBoard({
   for (const row of inStage) {
     counts.set(row.effectivePrismStatus, (counts.get(row.effectivePrismStatus) ?? 0) + 1);
   }
-  const filters = [{ key: "all", label: "All" }, ...statuses];
+  const filters = [
+    { key: "all", label: "All" },
+    ...statuses.filter((status) => !isHiddenRosterStatusTab(status.key)),
+  ];
   const stages: { key: RosterStage; label: string; count: number }[] = [
     { key: "active", label: "Active", count: rows.filter((row) => !isRosterHandedOff(row, asOf)).length },
     { key: "handed-off", label: "Handed off", count: rows.filter((row) => isRosterHandedOff(row, asOf)).length },
