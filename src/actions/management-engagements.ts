@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
@@ -41,13 +41,13 @@ import {
   shouldCascadeReschedule,
 } from "@/lib/project-timeline";
 import { parseDateInput, toDateInput } from "@/lib/dates";
+import { ensureForecastEngagement } from "@/lib/forecast-client-db";
 import { revalidatePrismSurfaces } from "@/lib/prism-surfaces";
 import { coLeadChoiceError, effectiveCanLead, ownerFieldsFromForm, thirdSpecialistChoiceError, visibleLeadOptions } from "@/lib/co-lead";
 import { loadPathConfig } from "@/lib/path-config";
 import { acronymKey } from "@/lib/prism-dump";
 import { sumSlipDays } from "@/lib/engagement-roster";
 import type { ActionState } from "@/actions/messages";
-import { includedInAnalytics } from "@/lib/analytics-scope";
 import { parseExcludeFromAnalytics, parseExcludeFromAnalyticsIfPresent } from "@/lib/analytics-exclude";
 import {
   commitGoLiveSlip,
@@ -62,7 +62,6 @@ export async function listEngagements() {
       isNull(projects.archivedAt),
       eq(projects.type, "IMPLEMENTATION"),
       ne(projects.status, "CANCELLED"),
-      includedInAnalytics(),
     ),
     with: {
       customerAccount: { columns: { id: true, name: true, status: true } },
@@ -562,10 +561,6 @@ export async function updateProjectCoLead(
   return { ok: true, message: "Co-lead saved." };
 }
 
-function slugify(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-}
-
 function scopeFromForm(formData: FormData): ImplementationScope {
   const userCount = Math.max(1, Number.parseInt(String(formData.get("userCount") ?? "1"), 10) || 1);
   const locationCount = Math.max(
@@ -642,12 +637,6 @@ export async function createEngagement(
   }
   if (!accountName) return { error: "Customer name is required." };
 
-  const clash = await db.query.projects.findFirst({
-    where: or(eq(projects.code, acronym), eq(projects.prismClientId, acronym), eq(projects.crmAcronym, acronym)),
-    columns: { id: true, code: true },
-  });
-  if (clash) return { error: `Acronym ${acronym} already exists (${clash.code}).` };
-
   const owners = ownersFromForm(formData);
   if ("error" in owners) return { error: owners.error };
   const { leadId, coLeadId, thirdSpecialistId, leadSplitPercent, coLeadSplitPercent, thirdSplitPercent, ownerSplitPercent } =
@@ -693,96 +682,50 @@ export async function createEngagement(
   const tier = complexityTier(scopeInput);
   const estimatedHours = plan.estimatedHours;
   const targetGoLiveDate = plan.goLive;
-  const mapped = mapPrismStatusToEnums(prismStatus);
 
-  let slug = slugify(accountName);
-  let customerId: string;
-  const existingCustomer = await db.query.customerAccounts.findFirst({
-    where: eq(customerAccounts.slug, slug),
-    columns: { id: true },
-  });
-  if (existingCustomer) {
-    customerId = existingCustomer.id;
-    await db
-      .update(customerAccounts)
-      .set({ seatCount: userCount, status: mapped.customerStatus, updatedAt: new Date() })
-      .where(eq(customerAccounts.id, customerId));
-  } else {
-    const [row] = await db
-      .insert(customerAccounts)
-      .values({ name: accountName, slug, seatCount: userCount, status: mapped.customerStatus })
-      .returning({ id: customerAccounts.id });
-    customerId = row.id;
-  }
-
-  const [project] = await db
-    .insert(projects)
-    .values({
-      name: `${accountName} — PIMSY implementation`,
-      code: acronym,
-      type: "IMPLEMENTATION",
-      status: mapped.projectStatus,
-      customerAccountId: customerId,
-      leadId,
-      coLeadId,
-      thirdSpecialistId,
-      ownerSplitPercent,
-      leadSplitPercent,
-      coLeadSplitPercent,
-      thirdSplitPercent,
-      customHoursPerWeek,
-      prismStatus,
-      prismNote,
-      startDate: kickoffDate,
-      initialGoLiveDate: targetGoLiveDate,
-      targetGoLiveDate,
-      estimatedHours: Math.round(estimatedHours),
-      portalEnabled: prismStatus !== "pipeline",
-      prismClientId: acronym,
-      crmAcronym: acronym,
-      hubspotDealUrl: dealLink.deal?.href ?? null,
-      excludeFromAnalytics: parseExcludeFromAnalytics(formData),
-      description: "Added to the Prism roster in PATH. Playbook can be attached later from New project.",
-    })
-    .returning({ id: projects.id });
-
-  if (leadId) {
-    await db.insert(projectMembers).values({ projectId: project.id, userId: leadId, role: "LEAD" }).onConflictDoNothing();
-  }
-  for (const userId of [coLeadId, thirdSpecialistId]) {
-    if (userId && userId !== leadId) {
-      await db
-        .insert(projectMembers)
-        .values({ projectId: project.id, userId, role: "CONTRIBUTOR" })
-        .onConflictDoNothing();
-    }
-  }
-
-  await db.insert(projectScopes).values({
-    projectId: project.id,
-    userCount,
-    locationCount,
-    formPageCount,
-    trainingsPerWeek,
-    serviceLines,
-    stateCompliance,
-    minimalOrgStructure,
-    intakeAssistant,
-    complexityTier: tier,
-    estimatedHours,
-    discoveryScenario: plan.scenario,
-    skipUsFederalHolidays: plan.skipUsFederalHolidays,
-  });
-
-  await audit({
+  const saved = await ensureForecastEngagement({
+    acronym,
+    accountName,
+    prismStatus,
+    leadId,
+    coLeadId,
+    thirdSpecialistId,
+    ownerSplitPercent,
+    leadSplitPercent,
+    coLeadSplitPercent,
+    thirdSplitPercent,
+    customHoursPerWeek,
+    prismNote,
+    kickoffDate,
+    initialGoLiveDate: targetGoLiveDate,
+    targetGoLiveDate,
+    estimatedHours: Math.round(estimatedHours),
+    hubspotDealUrl: dealLink.deal?.href ?? null,
+    excludeFromAnalytics: parseExcludeFromAnalytics(formData),
+    scope: {
+      userCount,
+      locationCount,
+      formPageCount,
+      trainingsPerWeek,
+      serviceLines,
+      stateCompliance,
+      minimalOrgStructure,
+      intakeAssistant,
+      complexityTier: tier,
+      estimatedHours,
+      discoveryScenario: plan.scenario,
+      skipUsFederalHolidays: plan.skipUsFederalHolidays,
+    },
     actor,
-    action: "management.engagement.created",
-    entityType: "project",
-    entityId: project.id,
-    summary: `${acronym}: added to roster (${prismStatus})`,
-    metadata: { prismStatus, leadId, estimatedHours, discoveryScenario: plan.scenario, goLiveSource: plan.rec.goLiveSource },
+    auditMetadata: {
+      leadId,
+      estimatedHours,
+      discoveryScenario: plan.scenario,
+      goLiveSource: plan.rec.goLiveSource,
+    },
   });
+  if (!saved.ok) return { error: saved.error };
 
-  revalidatePrismSurfaces(project.id);
-  redirect(`/management/engagements/${project.id}`);
+  revalidatePrismSurfaces(saved.id);
+  redirect(`/management/engagements/${saved.id}`);
 }

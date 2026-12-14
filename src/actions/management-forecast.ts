@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { and, asc, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -10,7 +11,9 @@ import { canManagePrismCapacity, ForbiddenError } from "@/lib/authz";
 import { audit } from "@/lib/audit";
 import { loadCapacityForecast, loadForecastExclusions, saveForecastExclusions } from "@/lib/forecast-data";
 import { normalizeForecastCode, parseExclusionCodes } from "@/lib/forecast";
+import { ensureForecastEngagement } from "@/lib/forecast-client-db";
 import { includedInAnalytics } from "@/lib/analytics-scope";
+import { revalidatePrismSurfaces } from "@/lib/prism-surfaces";
 import type { ActionState } from "@/actions/messages";
 
 export async function getManagementForecast(weeksAhead = 12) {
@@ -79,4 +82,25 @@ export async function updateForecastExclusions(
   revalidatePath("/management/analysis");
   revalidatePath("/management/capacity");
   return { ok: true };
+}
+
+/** Acronym and customer name. Pipeline, so it shows on the Roster Active tab and stays off weekly hours. */
+export async function addForecastClient(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requirePortfolioAccess();
+  if (!canManagePrismCapacity(actor)) {
+    throw new ForbiddenError("Prism access required.");
+  }
+
+  const saved = await ensureForecastEngagement({
+    acronym: formData.get("acronym")?.toString() ?? "",
+    accountName: formData.get("accountName")?.toString() ?? "",
+    prismStatus: "pipeline",
+    actor,
+    auditMetadata: { source: "forecast-page" },
+  });
+  if (!saved.ok) return { error: saved.error };
+
+  revalidatePrismSurfaces(saved.id);
+  if (saved.created) redirect(`/management/engagements?q=${encodeURIComponent(saved.acronym)}`);
+  redirect(`/management/engagements/${saved.id}`);
 }

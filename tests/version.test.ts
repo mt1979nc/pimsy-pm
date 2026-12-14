@@ -14,12 +14,12 @@ describe("staff Update History source", () => {
       version: string;
     };
     expect(APP_VERSION).toBe(pkg.version);
-    expect(APP_VERSION).toBe("1.18.50");
+    expect(APP_VERSION).toBe("1.18.51");
     expect(APP_VERSION).toMatch(/^1\.18\./);
     expect(currentRelease().version).toBe(APP_VERSION);
     expect(RELEASE_NOTES[0]?.version).toBe(APP_VERSION);
-    expect(RELEASE_NOTES[0]?.summary).toMatch(/handoff date/i);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/Pre go-live/);
+    expect(RELEASE_NOTES[0]?.summary).toMatch(/Forecast/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/excluded from analytics/);
     expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/No schema migrate/i);
   });
 

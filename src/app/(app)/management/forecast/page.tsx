@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getManagementForecast } from "@/actions/management-forecast";
+import { ForecastAddClientForm } from "../_components/forecast-add-client-form";
 import { ForecastExclusionsForm } from "../_components/forecast-exclusions-form";
 import { Badge, Card, CardHeader, EmptyState, Stat } from "@/components/ui";
 import { HeadroomChart, MemberLoadCards } from "@/components/charts";
@@ -188,6 +189,14 @@ export default async function ManagementForecastPage() {
             <MemberLoadCards members={memberLoadsFromForecast(forecast)} />
           </div>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Add client"
+          subtitle="Saves an engagement on the Roster Active tab. Pipeline stays off weekly hours. The same acronym is not added twice."
+        />
+        <ForecastAddClientForm />
       </Card>
 
       <Card>
