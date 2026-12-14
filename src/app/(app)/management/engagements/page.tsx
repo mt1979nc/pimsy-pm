@@ -20,7 +20,7 @@ export default async function ManagementEngagementsPage() {
       <Card className="min-w-0">
         <CardHeader
           title="Roster"
-          subtitle="Active hides sites handed off to support. Handed off and All are in the address bar with the other filters."
+          subtitle="Active stays until a handoff date arrives or the engagement is completed. Pre go-live is a status on the row, not its own tab."
         />
         <div className="px-4 pb-4">
           <Suspense fallback={null}>

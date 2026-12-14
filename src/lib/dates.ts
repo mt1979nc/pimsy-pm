@@ -55,6 +55,20 @@ export function dueLabel(due: Date | string | null | undefined, completedAt?: Da
 
 export { addDays, startOfDay, differenceInCalendarDays };
 
+/**
+ * America/Chicago calendar day, `YYYY-MM-DD`.
+ * Roster handoff dates are compared in Chicago, not UTC, so a date that
+ * reads as today in Chicago is today even when UTC has already rolled over.
+ */
+export function chicagoDayKey(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
 /** UTC YYYY-MM-DD key for calendar-day compares (ignores local TZ / noon vs midnight). */
 export function utcDayKey(d: Date): string {
   const y = d.getUTCFullYear();

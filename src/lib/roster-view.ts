@@ -2,17 +2,17 @@
  * Prism roster sort and filter. Blanks stay last in both directions.
  * The page stores the same shape in the URL query.
  *
- * Handed off (out of the default Active list) is any of:
- * - project status COMPLETED (also set by Hand off to Support)
- * - capacityHandoffOn on or before today (`isRemovedFromCapacity`)
- * - recorded capacity phase `complete`
- * - prism status or customer status that says live or complete
- * A go-live date in the past, by itself, does not move the row.
+ * Handed off (out of the default Active list) is only:
+ * - the Handoff date (`capacityHandoffOn`) is set and on or before today in America/Chicago
+ * - project status COMPLETED (Hand off to Support sets this)
+ * Going live, a Prism live/complete status, customer LIVE, a complete phase,
+ * or a past go-live date do not move the row by themselves.
  */
 
-import { isRemovedFromCapacity } from "@/lib/capacity-handoff";
-import { isCapacityPhase } from "@/lib/capacity-phase";
-import { fmtShort } from "@/lib/dates";
+import { chicagoDayKey } from "@/lib/dates";
+
+/** Status chips that are not their own roster tab. The badge on the row stays. */
+const HIDDEN_STATUS_TABS = new Set(["pre-go-live", "pregolive"]);
 
 export const ROSTER_SORTS = [
   "acronym",
@@ -75,53 +75,69 @@ export type RosterViewRow = {
 
 const STAGES = new Set<string>(ROSTER_STAGES);
 
-function prismSaysLiveOrComplete(status: string | null | undefined): boolean {
-  const key = status?.trim().toLowerCase();
-  return key === "live" || key === "complete";
+/** Calendar day the Handoff date field means. A date-only string is that day, not a UTC instant. */
+export function rosterHandoffDay(value: Date | string | null | undefined): string | null {
+  if (value == null || value === "") return null;
+  if (typeof value === "string") {
+    const day = value.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return day;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return chicagoDayKey(parsed);
+  }
+  if (Number.isNaN(value.getTime())) return null;
+  return chicagoDayKey(value);
+}
+
+/** True when the Handoff date is set and that Chicago day is today or earlier. */
+export function rosterHandoffReached(
+  value: Date | string | null | undefined,
+  asOf: Date,
+): boolean {
+  const day = rosterHandoffDay(value);
+  if (!day) return false;
+  return day <= chicagoDayKey(asOf);
+}
+
+function formatRosterDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year!, (month ?? 1) - 1, date, 12)));
 }
 
 /** Why this row leaves the Active roster, or null when it stays. */
 export function rosterHandedOffReason(
-  row: Pick<
-    RosterViewRow,
-    "projectStatus" | "customerStatus" | "currentPhase" | "capacityHandoffOn" | "effectivePrismStatus"
-  >,
+  row: Pick<RosterViewRow, "projectStatus" | "capacityHandoffOn">,
   asOf: Date,
-): "completed" | "capacity-handoff" | "phase-complete" | "live" | null {
+): "completed" | "capacity-handoff" | null {
   if (row.projectStatus === "COMPLETED") return "completed";
-  if (isRemovedFromCapacity(row.capacityHandoffOn, asOf)) return "capacity-handoff";
-  if (isCapacityPhase(row.currentPhase) && row.currentPhase === "complete") return "phase-complete";
-  if (prismSaysLiveOrComplete(row.effectivePrismStatus) || row.customerStatus === "LIVE") return "live";
+  if (rosterHandoffReached(row.capacityHandoffOn, asOf)) return "capacity-handoff";
   return null;
 }
 
 export function isRosterHandedOff(
-  row: Pick<
-    RosterViewRow,
-    "projectStatus" | "customerStatus" | "currentPhase" | "capacityHandoffOn" | "effectivePrismStatus"
-  >,
+  row: Pick<RosterViewRow, "projectStatus" | "capacityHandoffOn">,
   asOf: Date = new Date(),
 ): boolean {
   return rosterHandedOffReason(row, asOf) != null;
 }
 
-/** Handoff date when one is stored, otherwise the current go-live. Null when the row is still active. */
+/** The Handoff date, in Chicago, whenever one is stored. A completed site with no date says Completed. */
 export function rosterHandedOffLabel(
-  row: Pick<
-    RosterViewRow,
-    | "projectStatus"
-    | "customerStatus"
-    | "currentPhase"
-    | "capacityHandoffOn"
-    | "effectivePrismStatus"
-    | "targetGoLiveDate"
-  >,
+  row: Pick<RosterViewRow, "projectStatus" | "capacityHandoffOn">,
   asOf: Date = new Date(),
 ): string | null {
-  if (!isRosterHandedOff(row, asOf)) return null;
-  if (row.capacityHandoffOn) return `Handoff ${fmtShort(row.capacityHandoffOn)}`;
-  if (row.targetGoLiveDate) return `Go-live ${fmtShort(row.targetGoLiveDate)}`;
-  return "Handed off";
+  const day = rosterHandoffDay(row.capacityHandoffOn);
+  if (day) return `Handoff ${formatRosterDay(day)}`;
+  if (row.projectStatus === "COMPLETED") return "Completed";
+  return null;
+}
+
+export function isHiddenRosterStatusTab(status: string | null | undefined): boolean {
+  return HIDDEN_STATUS_TABS.has((status ?? "").trim().toLowerCase());
 }
 
 const SORTS = new Set<string>(ROSTER_SORTS);
@@ -131,11 +147,13 @@ export function parseRosterQuery(params: {
 }): RosterQuery {
   const sortRaw = params.get("sort") ?? "";
   const dirRaw = params.get("dir") ?? "";
+  const statusRaw = (params.get("status") ?? "").trim();
+  const stageRaw = (params.get("stage") ?? "").trim();
   return {
     q: (params.get("q") ?? "").trim(),
     owner: (params.get("owner") ?? "").trim(),
-    status: (params.get("status") ?? "").trim() || "all",
-    stage: STAGES.has(params.get("stage") ?? "") ? (params.get("stage") as RosterStage) : "active",
+    status: !statusRaw || isHiddenRosterStatusTab(statusRaw) ? "all" : statusRaw,
+    stage: STAGES.has(stageRaw) && !isHiddenRosterStatusTab(stageRaw) ? (stageRaw as RosterStage) : "active",
     sort: SORTS.has(sortRaw) ? (sortRaw as RosterSortColumn) : null,
     dir: dirRaw === "desc" ? "desc" : "asc",
   };

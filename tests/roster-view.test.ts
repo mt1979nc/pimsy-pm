@@ -6,6 +6,7 @@ import {
   parseRosterQuery,
   rosterHandedOffLabel,
   rosterHandedOffReason,
+  rosterHandoffReached,
   rosterQueryString,
   viewRosterRows,
   type RosterQuery,
@@ -119,7 +120,7 @@ describe("roster handed-off classification", () => {
     targetGoLiveDate: "2026-01-01",
   });
 
-  it("moves completed, handed-off, complete-phase, and live sites out of Active", () => {
+  it("hands off only a reached handoff date or an explicit completed status", () => {
     expect(isRosterHandedOff(active, asOf)).toBe(false);
     expect(rosterHandedOffReason({ ...active, projectStatus: "COMPLETED" }, asOf)).toBe("completed");
     expect(
@@ -128,14 +129,43 @@ describe("roster handed-off classification", () => {
     expect(
       rosterHandedOffReason({ ...active, capacityHandoffOn: "2026-06-16" }, asOf),
     ).toBeNull();
-    expect(rosterHandedOffReason({ ...active, currentPhase: "complete" }, asOf)).toBe("phase-complete");
-    expect(rosterHandedOffReason({ ...active, customerStatus: "LIVE" }, asOf)).toBe("live");
-    expect(rosterHandedOffReason({ ...active, effectivePrismStatus: "complete" }, asOf)).toBe("live");
+    const live = row({
+      id: "live",
+      projectStatus: "IN_PROGRESS",
+      customerStatus: "LIVE",
+      currentPhase: "complete",
+      effectivePrismStatus: "complete",
+      targetGoLiveDate: "2026-01-01",
+    });
+    expect(rosterHandedOffReason(live, asOf)).toBeNull();
+    expect(rosterHandedOffReason(row({ id: "prism-live", effectivePrismStatus: "live", projectStatus: "IN_PROGRESS" }), asOf)).toBeNull();
+    expect(rosterHandedOffReason(row({ id: "pre", effectivePrismStatus: "pre-go-live", projectStatus: "IN_PROGRESS" }), asOf)).toBeNull();
   });
 
-  it("keeps a past go-live on Active when nothing else says the site is done", () => {
-    expect(isRosterHandedOff(active, asOf)).toBe(false);
-    expect(rosterHandedOffLabel(active, asOf)).toBeNull();
+  it("uses the Chicago calendar day, so a UTC-next-day instant that is still today in Chicago has arrived", () => {
+    const chicagoAfternoon = new Date("2026-12-14T21:00:00.000Z");
+    const stillTodayInChicago = new Date("2026-12-15T04:00:00.000Z");
+    expect(rosterHandoffReached(stillTodayInChicago, chicagoAfternoon)).toBe(true);
+    expect(rosterHandoffReached("2026-12-15", chicagoAfternoon)).toBe(false);
+    expect(rosterHandedOffLabel({ projectStatus: "IN_PROGRESS", capacityHandoffOn: stillTodayInChicago }, chicagoAfternoon)).toBe(
+      "Handoff Dec 14",
+    );
+  });
+
+  it("keeps PWMI-style live and pre-go-live sites on Active when no handoff date is set", () => {
+    const pwmi = row({
+      id: "PWMI",
+      acronym: "PWMI",
+      projectStatus: "IN_PROGRESS",
+      customerStatus: "LIVE",
+      currentPhase: "complete",
+      effectivePrismStatus: "pre-go-live",
+      targetGoLiveDate: "2026-11-02",
+      capacityHandoffOn: null,
+    });
+    expect(rosterHandedOffReason(pwmi, asOf)).toBeNull();
+    expect(viewRosterRows([pwmi], { ...base, stage: "active" }, asOf).map((item) => item.id)).toEqual(["PWMI"]);
+    expect(viewRosterRows([pwmi], { ...base, stage: "handed-off" }, asOf)).toEqual([]);
   });
 
   it("defaults to Active, and Handed off and All stay in the query", () => {
@@ -149,9 +179,23 @@ describe("roster handed-off classification", () => {
     const parsed = parseRosterQuery(new URLSearchParams("stage=handed-off"));
     expect(parsed.stage).toBe("handed-off");
     expect(rosterQueryString(parsed)).toBe("?stage=handed-off");
-    expect(rosterHandedOffLabel(rows[1]!, asOf)).toMatch(/^Handoff /);
+    expect(rosterHandedOffLabel(rows[1]!, asOf)).toBe("Handoff May 2");
     expect(
-      rosterHandedOffLabel({ ...active, projectStatus: "COMPLETED", capacityHandoffOn: null }, asOf),
-    ).toMatch(/^Go-live /);
+      rosterHandedOffLabel({ projectStatus: "COMPLETED", capacityHandoffOn: null }, asOf),
+    ).toBe("Completed");
+  });
+
+  it("drops the Pre go-live tab and sends old links back to Active", () => {
+    expect(parseRosterQuery(new URLSearchParams("status=pre-go-live")).status).toBe("all");
+    expect(parseRosterQuery(new URLSearchParams("status=pregolive")).status).toBe("all");
+    expect(parseRosterQuery(new URLSearchParams("stage=pre-go-live"))).toMatchObject({
+      stage: "active",
+      status: "all",
+    });
+    expect(rosterQueryString(parseRosterQuery(new URLSearchParams("status=pre-go-live&stage=pre-go-live")))).toBe("");
+    const pre = row({ id: "pre", effectivePrismStatus: "pre-go-live", projectStatus: "IN_PROGRESS" });
+    expect(viewRosterRows([pre], parseRosterQuery(new URLSearchParams("status=pre-go-live")), asOf).map((item) => item.id)).toEqual([
+      "pre",
+    ]);
   });
 });
