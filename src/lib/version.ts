@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.50";
+export const APP_VERSION = "1.18.51";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,16 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.51",
+    date: "2026-12-14",
+    summary: "A client added on Forecast shows on the Roster, including when the customer is live or excluded from analytics.",
+    highlights: [
+      "Forecast has Add client. It writes the implementation engagement the Roster lists. Saving the same acronym again reuses that engagement.",
+      "The Roster lists that engagement even when the customer is LIVE or excluded from analytics. Active still follows the handoff rule: a Handoff date that has arrived in Chicago, or Completed.",
+      "Opening Roster or Forecast does not move accounts. No schema migrate.",
+    ],
+  },
   {
     version: "1.18.50",
     date: "2026-12-14",
