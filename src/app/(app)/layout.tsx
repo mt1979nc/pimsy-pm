@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/guard";
 import { canSeePortfolio, canManageTemplates, isCapacityViewer } from "@/lib/authz";
 import { staffGateAfterSignIn } from "@/lib/capacity-viewer";
+import { recentNotifications, unreadNotificationCount } from "@/lib/queries";
 import { unreadThreadCount } from "@/lib/threads";
 import { StaffSidebar } from "@/components/staff-sidebar";
 import { StaffUtilityBar } from "@/components/staff-utility-bar";
@@ -24,6 +25,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   });
   if (gate) redirect(gate);
   const unread = viewer ? 0 : await unreadThreadCount(actor);
+  const notes = await recentNotifications(actor, 12);
+  const noteUnread = await unreadNotificationCount(actor.id);
   const showPortfolio = canSeePortfolio(actor);
   const showArchivedModules = archivedModulesEnabled();
   const showDayToDay = showArchivedModules && dayToDayEnabled();
@@ -67,6 +70,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           email={actor.email}
           role={actor.role}
           unread={unread}
+          notifications={notes.map((note) => ({
+            id: note.id,
+            title: note.title,
+            body: note.body,
+            linkUrl: note.linkUrl,
+          }))}
+          notificationUnread={noteUnread}
           showDayToDay={showDayToDay}
           showProfileLink={!viewer}
         />

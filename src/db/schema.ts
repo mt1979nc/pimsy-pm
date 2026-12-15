@@ -190,6 +190,11 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "TASK_COMPLETED",
   "FILE_UPLOADED",
   "STATUS_UPDATE_DUE",
+  "SITE_STATUS_CHANGED",
+  "GO_LIVE_SOON",
+  "DOCK_THREAD_WAITING",
+  "GO_LIVE_SLIP",
+  "HANDOFF_DUE",
 ]);
 
 // ===========================================================================
@@ -1345,7 +1350,36 @@ export const orgSettings = pgTable("org_settings", {
    * in code (`DEFAULT_ANALYSIS_EXCLUSION_CODES`). Empty array = exclude none.
    */
   forecastAnalysisExclusions: jsonb("forecast_analysis_exclusions").$type<string[]>(),
+  /**
+   * Who receives site alerts. Null or empty means directors (isDirector),
+   * then owners and admins. Specialists are not included unless listed here.
+   */
+  siteAlertRecipientIds: jsonb("site_alert_recipient_ids").$type<string[]>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Last Dock/go-live status seen for a site. The first sight is a baseline, not an alert. */
+export const siteAlertState = pgTable("site_alert_state", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  lastStatus: text("last_status").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One row per fired site alert. The key stops the same event from sending twice. */
+export const siteAlertFires = pgTable("site_alert_fire", {
+  dedupeKey: text("dedupe_key").primaryKey(),
+  projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
+  type: notificationTypeEnum("type").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** First morning we saw a Dock thread. Used when the scrape has no posted date. */
+export const dockThreadFirstSeen = pgTable("dock_thread_first_seen", {
+  dockThreadKey: text("dock_thread_key").primaryKey(),
+  acronym: text("acronym").notNull(),
+  firstSeenOn: text("first_seen_on").notNull(),
 });
 
 /**

@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.56";
+export const APP_VERSION = "1.18.57";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,18 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.57",
+    date: "2026-12-15",
+    summary: "The director gets a site alert when a site turns At risk, a go-live slips, or a handoff is due.",
+    highlights: [
+      "Five alerts: a site turns At risk or Needs attention (with the one-line reason, only on the change), go-live is 7 days away, a Dock thread has been waiting on PIMSY for more than 2 days, a go-live slip is saved, and a handoff is within 3 days or has passed on a site that is not handed off.",
+      "The bell always shows them, with a link to the site. Email and Teams follow the person's alert settings. Email starts on for site status, slips, and handoff, and off for the 7-day and waiting-thread alerts.",
+      "Recipients are the org setting Site alert recipients. Empty means directors, then owners and admins. Specialists are not included unless listed.",
+      "Each alert is stored once per site per event. A waiting thread alerts at most once per site per day. The first time a status is seen is a baseline, not an alert. A thread with no posted date uses the first morning it appeared in the scrape.",
+      "The daily check is POST /api/cron/site-alerts with Bearer CRON_SECRET, after the morning Dock ingest. A slip also alerts when it is saved. Migration 0042 adds the alert types and the three tracking tables. Nothing is deleted.",
+    ],
+  },
   {
     version: "1.18.56",
     date: "2026-12-15",

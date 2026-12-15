@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotificationMenu, type NotificationItem } from "@/components/notification-menu";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/ui";
 
@@ -11,6 +12,8 @@ export function StaffUtilityBar({
   email,
   role,
   unread,
+  notifications = [],
+  notificationUnread = 0,
   showDayToDay = true,
   showProfileLink = true,
 }: {
@@ -18,13 +21,14 @@ export function StaffUtilityBar({
   email: string;
   role: string;
   unread: number;
+  notifications?: NotificationItem[];
+  notificationUnread?: number;
   /** Inbox and site search are day-to-day. Hidden while that flag is off. */
   showDayToDay?: boolean;
   /** Capacity viewers have no Settings page. The name stays, the link does not. */
   showProfileLink?: boolean;
 }) {
   const label = name ?? email;
-  const alertLabel = unread > 0 ? `Alerts, ${unread} unread` : "Alerts";
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#0d2f4f] bg-[#113c64] text-white">
@@ -45,21 +49,12 @@ export function StaffUtilityBar({
         ) : (
           <div className="min-w-[8rem] flex-1" />
         )}
-        {showDayToDay ? (
-          <Link
-            href="/inbox"
-            aria-label={alertLabel}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-white hover:bg-white/10"
-          >
-            <BellIcon />
-            <span className="hidden sm:inline">Alerts</span>
-            {unread > 0 ? (
-              <span className="rounded-full bg-ehr-gold px-1.5 text-[11px] font-semibold leading-4 text-[#113c64]">
-                {unread > 99 ? "99+" : unread}
-              </span>
-            ) : null}
-          </Link>
-        ) : null}
+        <NotificationMenu
+          items={notifications}
+          unread={notificationUnread}
+          inboxHref={showDayToDay ? "/inbox" : null}
+          inboxUnread={showDayToDay ? unread : 0}
+        />
         {showProfileLink ? (
           <Link
             href="/settings"
@@ -85,11 +80,3 @@ export function StaffUtilityBar({
   );
 }
 
-function BellIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" />
-      <path d="M10 21a2 2 0 0 0 4 0" />
-    </svg>
-  );
-}
