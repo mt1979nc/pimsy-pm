@@ -8,7 +8,10 @@ import { MentionBody } from "@/components/mention-body";
 import { MentionTextarea } from "@/components/mention-textarea";
 import { fmtRelative } from "@/lib/dates";
 import { canEditAuthoredRecord } from "@/lib/authored-content";
+import { serviceActorLabel } from "@/lib/service-actor-label";
 import type { MentionCandidate } from "@/lib/mentions";
+
+type CommentAuthor = { id: string; name: string | null; image?: string | null; role: string };
 
 type Comment = {
   id: string;
@@ -16,7 +19,8 @@ type Comment = {
   visibility: "INTERNAL" | "SHARED";
   createdAt: Date | string;
   editedAt?: Date | string | null;
-  author: { id: string; name: string | null; image?: string | null; role: string };
+  author: CommentAuthor | null;
+  serviceActor?: string | null;
 };
 
 export function TaskComments({
@@ -155,9 +159,15 @@ function CommentItem({
   readOnly: boolean;
   mentionCandidates: MentionCandidate[];
 }) {
+  const shown: CommentAuthor = comment.author ?? {
+    id: comment.serviceActor ?? "service",
+    name: serviceActorLabel(comment.serviceActor),
+    image: null,
+    role: "SERVICE",
+  };
   const canManage = !readOnly && canEditAuthoredRecord(
     { id: currentUserId, role: currentUserRole },
-    comment.author.id,
+    comment.author?.id,
   );
   const [editing, setEditing] = useState(false);
   const [body, setBody] = useState(comment.body);
@@ -170,16 +180,17 @@ function CommentItem({
 
   return (
     <div className="flex gap-3 px-5 py-3.5">
-      <Avatar name={comment.author.name} image={comment.author.image} size={28} className="mt-0.5" />
+      <Avatar name={shown.name} image={shown.image} size={28} className="mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold text-ink">
-            {comment.author.name}
-            {comment.author.id === currentUserId ? (
+            {shown.name}
+            {shown.id === currentUserId ? (
               <span className="ml-1 font-normal text-ink-3">(you)</span>
             ) : null}
           </span>
-          {comment.author.role === "CUSTOMER" ? <Badge tone="maroon">Customer</Badge> : null}
+          {shown.role === "CUSTOMER" ? <Badge tone="maroon">Customer</Badge> : null}
+          {shown.role === "SERVICE" ? <Badge tone="neutral">Service</Badge> : null}
           <span className="text-[12px] text-ink-3">{fmtRelative(comment.createdAt)}</span>
           {comment.editedAt ? <span className="text-[11.5px] text-ink-3">edited</span> : null}
           {canChooseVisibility ? <VisibilityBadge visibility={comment.visibility} /> : null}

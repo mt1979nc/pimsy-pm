@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.53";
+export const APP_VERSION = "1.18.54";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,20 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.54",
+    date: "2026-12-15",
+    summary:
+      "A scoped service key can read analytics, the roster, and slips, and can update site fields, slips, and comments. My sites stays the director home.",
+    highlights: [
+      "App Setting PATH_SERVICE_KEY_HASH is the sha256 of the raw key. The raw key is not stored. Send it as Authorization: Bearer or X-Path-Service-Key.",
+      "Allowed routes are listed in docs/service-api.md. Every other route returns 403, including My sites and New sites. No deletes, and no user, role, settings, or auth admin.",
+      "A normal sign-in still opens My sites. The service key does not change the sidebar. Site, slip, and comment writes refresh My sites and New sites.",
+      "Writes audit actor service:grok-bot with the route, entity id, and changed fields. A service comment is tagged the same way and does not send email.",
+      "Migration 0041 lets a service comment omit a user author. Nothing is deleted.",
+      "scripts/db/create-readonly-role.sql creates the SELECT-only login path_readonly. Run it by hand. This release does not open the database or deploy by itself.",
+    ],
+  },
   {
     version: "1.18.53",
     date: "2026-12-15",

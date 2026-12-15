@@ -49,6 +49,10 @@ param resendApiKey string = ''
 @description('Shared secret for POST /api/cron/customer-digest (customer email digest) and POST /api/cron/task-due-reminders. Generate with openssl rand -base64 32. Leave blank to disable those endpoints (404).')
 param cronSecret string = ''
 
+@secure()
+@description('sha256 hex of the PATH service API key. Not the raw key. Leave blank until the hash is set on the Web App. See docs/service-api.md.')
+param pathServiceKeyHash string = ''
+
 @description('App Service Plan SKU. B1 is the cheapest that reliably runs a Next.js server; step up to P0v3 or higher for real production traffic.')
 param appServicePlanSku string = 'B1'
 
@@ -206,6 +210,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'INTERNAL_EMAIL_DOMAINS', value: internalEmailDomains }
         { name: 'RESEND_API_KEY', value: resendApiKey }
         { name: 'CRON_SECRET', value: cronSecret }
+        { name: 'PATH_SERVICE_KEY_HASH', value: pathServiceKeyHash }
         { name: 'EMAIL_FROM', value: 'PIMSY Implementations <implementations@pimsyehr.com>' }
         { name: 'AZURE_STORAGE_CONNECTION_STRING', value: storageConnectionString }
         { name: 'AZURE_STORAGE_CONTAINER', value: uploadsContainerName }

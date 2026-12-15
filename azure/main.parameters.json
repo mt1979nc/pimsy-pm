@@ -10,6 +10,7 @@
     "internalEmailDomains": { "value": "pimsyehr.com" },
     "resendApiKey": { "value": "" },
     "cronSecret": { "value": "" },
+    "pathServiceKeyHash": { "value": "" },
     "appServicePlanSku": { "value": "B1" },
     "postgresSku": { "value": "Standard_B1ms" }
   }

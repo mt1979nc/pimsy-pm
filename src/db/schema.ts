@@ -950,9 +950,13 @@ export const taskComments = pgTable(
     taskId: text("task_id")
       .notNull()
       .references(() => tasks.id, { onDelete: "cascade" }),
-    authorId: text("author_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    /**
+     * Null when a service key wrote the comment (`service_actor` is set).
+     * Migration 0041 keeps a check that a person or a service actor is present.
+     */
+    authorId: text("author_id").references(() => users.id, { onDelete: "cascade" }),
+    /** e.g. service:grok-bot. Null for a person's comment. */
+    serviceActor: text("service_actor"),
     body: text("body").notNull(),
     visibility: visibilityEnum("visibility").notNull().default("INTERNAL"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

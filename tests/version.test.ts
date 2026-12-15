@@ -14,14 +14,20 @@ describe("staff Update History source", () => {
       version: string;
     };
     expect(APP_VERSION).toBe(pkg.version);
-    expect(APP_VERSION).toBe("1.18.53");
+    expect(APP_VERSION).toBe("1.18.54");
     expect(APP_VERSION).toMatch(/^1\.18\./);
     expect(currentRelease().version).toBe(APP_VERSION);
     expect(RELEASE_NOTES[0]?.version).toBe(APP_VERSION);
+    expect(RELEASE_NOTES[0]?.summary).toMatch(/service key/);
     expect(RELEASE_NOTES[0]?.summary).toMatch(/My sites/);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/No schema migrate/i);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/No Dock API key/);
-    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/No fields, slips, history, audit, or analytics were removed/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/PATH_SERVICE_KEY_HASH/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/service:grok-bot/);
+    expect(RELEASE_NOTES[0]?.highlights?.join(" ")).toMatch(/0041/);
+    const directorHome = RELEASE_NOTES.find((note) => note.version === "1.18.53");
+    expect(directorHome?.summary).toMatch(/My sites/);
+    expect(directorHome?.highlights?.join(" ")).toMatch(/No schema migrate/i);
+    expect(directorHome?.highlights?.join(" ")).toMatch(/No Dock API key/);
+    expect(directorHome?.highlights?.join(" ")).toMatch(/No fields, slips, history, audit, or analytics were removed/);
   });
 
   it("lists releases newest-first with unique versions", () => {
