@@ -37,6 +37,8 @@ export type StaffSidebarSection = {
   id: StaffSidebarSectionId;
   label: string;
   items: StaffSidebarItem[];
+  /** Links only. No accordion. The director menu is three items. */
+  plain?: boolean;
 };
 
 const HIDDEN = new Set<string>(SIDEBAR_HIDDEN_HREFS);
@@ -54,7 +56,26 @@ export function staffSidebarSections(input: {
   showArchivedModules?: boolean;
   /** Team capacity only. No other analytics, no settings. */
   capacityViewer?: boolean;
+  /**
+   * OWNER, ADMIN, and MANAGER. Three links. Other pages stay on Settings → More.
+   * Default false so existing callers keep the full menu.
+   */
+  simpleDirector?: boolean;
 }): StaffSidebarSection[] {
+  if (input.simpleDirector) {
+    return [
+      {
+        id: "day-to-day",
+        label: "My sites",
+        plain: true,
+        items: [
+          { href: "/my-sites", label: "My sites", exact: true },
+          { href: "/new-sites", label: "New sites", exact: true },
+          { href: "/settings", label: "Settings", exact: true },
+        ],
+      },
+    ];
+  }
   if (input.capacityViewer) {
     return [
       {

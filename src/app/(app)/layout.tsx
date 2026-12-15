@@ -10,7 +10,7 @@ import { APP_VERSION } from "@/lib/version";
 import { PRODUCT_EXPANSION, PRODUCT_NAME } from "@/lib/brand";
 import { staffSidebarSections } from "@/lib/staff-sidebar";
 import { archivedModulesEnabled } from "@/lib/archived-modules";
-import { dayToDayEnabled } from "@/lib/day-to-day";
+import { dayToDayEnabled, isDirectorHomeRole } from "@/lib/day-to-day";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             showDayToDay,
             showArchivedModules,
             capacityViewer: viewer,
+            simpleDirector: isDirectorHomeRole(actor.role),
           })}
         />
 

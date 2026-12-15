@@ -67,20 +67,20 @@ describe("PATH_ARCHIVED_MODULES", () => {
     expect(isArchivedRequestPath("/api/internal/dock-delivery/ingest")).toBe(false);
   });
 
-  it("sends portfolio staff to /management while archives are off", () => {
+  it("sends directors to My sites and leaves other staff on their previous home", () => {
     delete process.env.PATH_ARCHIVED_MODULES;
     delete process.env.PATH_DAY_TO_DAY;
-    expect(staffHomeHref("OWNER")).toBe("/management");
-    expect(staffHomeHref("ADMIN")).toBe("/management");
-    expect(staffHomeHref("MANAGER")).toBe("/management");
+    expect(staffHomeHref("OWNER")).toBe("/my-sites");
+    expect(staffHomeHref("ADMIN")).toBe("/my-sites");
+    expect(staffHomeHref("MANAGER")).toBe("/my-sites");
     expect(staffHomeHref("SPECIALIST")).toBe("/settings");
 
     process.env.PATH_DAY_TO_DAY = "1";
-    expect(staffHomeHref("MANAGER")).toBe("/management");
+    expect(staffHomeHref("MANAGER")).toBe("/my-sites");
 
     process.env.PATH_ARCHIVED_MODULES = "1";
     delete process.env.PATH_DAY_TO_DAY;
-    expect(staffHomeHref("OWNER")).toBe("/reports");
+    expect(staffHomeHref("OWNER")).toBe("/my-sites");
     process.env.PATH_DAY_TO_DAY = "1";
     expect(staffHomeHref("SPECIALIST")).toBe("/dashboard");
   });

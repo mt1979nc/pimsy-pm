@@ -1,6 +1,8 @@
 # A simpler home for the implementation director
 
-Proposal only. Nothing here is shipped, and nothing in the product is deleted. The mock uses sample clinics and “Specialist A/B/C”. Those are not live sites or staff.
+**Shipped in v1.18.53 as phase 1 only.** Alexander approved the layout, then cut the Dock API: PIMSY has no Dock API access. Phase 2 is dropped. The panel reads the morning scrape. There is no `DOCK_API_KEY` dependency in this change. No schema change.
+
+The notes below are the audit that led to that page. The product behavior is the release note in `src/lib/version.ts`. The mock uses sample clinics and “Specialist A/B/C”. Those are not live sites or staff. Nothing in the product was deleted.
 
 PATH today is version **1.18.51**. A director (OWNER, ADMIN, or MANAGER) signs in and lands on Prism Overview at `/management`, because `staffHomeHref` sends portfolio roles there while `PATH_ARCHIVED_MODULES` is off. That flag is off unless it is set to `1`, `true`, `yes`, or `on`. This audit uses that default. The live App Service setting was not read. If the flag is on in production, the sidebar is the longer list in the last section of the click audit.
 
@@ -228,6 +230,8 @@ Webhooks are a later add, not the first feed. A missed POST would leave the pane
 Phase 1 can already show late tasks and waiting-on counts from the scrape PATH stores today, on the new panel, with no new Dock credential. Phase 2 adds `taskProgress`, `lastContactView`, and `workspaceUrl` from the API.
 
 ## D. Phases
+
+Phase 2 (a Dock API pull and webhooks) is **not** part of this work. Do not add it. The panel uses the scrape PATH already stores.
 
 ### Phase 1. The quiet home
 

@@ -1,6 +1,10 @@
+import Link from "next/link";
+
 import { archivedModulesEnabled } from "@/lib/archived-modules";
 import { requireStaff } from "@/lib/guard";
 import { canManageTemplates, isAdmin } from "@/lib/authz";
+import { dayToDayEnabled, isDirectorHomeRole } from "@/lib/day-to-day";
+import { directorMoreLinks } from "@/lib/director-nav";
 import { listPeopleForSettings, loadPathConfig } from "@/lib/path-config";
 import { AddTeamMemberForm } from "./add-team-member-form";
 import { WorkspaceSettingsForm } from "./workspace-form";
@@ -41,6 +45,27 @@ export default async function SettingsPage() {
       />
 
       <div className="mx-auto max-w-3xl space-y-5">
+        {isDirectorHomeRole(actor.role) ? (
+          <Card>
+            <CardHeader
+              title="More"
+              subtitle="Charts, the roster, and the Dock list. Each link opens the same page as before."
+            />
+            <ul className="grid gap-1 px-4 py-3 sm:grid-cols-2">
+              {directorMoreLinks({
+                showDayToDay: archivedModulesEnabled() && dayToDayEnabled(),
+                showTemplates: canManageTemplates(actor),
+                showArchivedModules: archivedModulesEnabled(),
+              }).map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="text-[13.5px] font-medium text-brand hover:underline">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
         {canEdit ? <AddTeamMemberForm /> : null}
         <WorkspaceSettingsForm config={config} people={people} canEdit={canEdit} actorRole={me.role} />
 
