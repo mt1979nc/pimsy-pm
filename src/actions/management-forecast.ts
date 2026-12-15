@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { loadCapacityForecast, loadForecastExclusions, saveForecastExclusions } from "@/lib/forecast-data";
 import { normalizeForecastCode, parseExclusionCodes } from "@/lib/forecast";
 import { ensureForecastEngagement } from "@/lib/forecast-client-db";
+import { scopeEstimateFromForm } from "@/actions/management-engagements";
 import { includedInAnalytics } from "@/lib/analytics-scope";
 import { revalidatePrismSurfaces } from "@/lib/prism-surfaces";
 import type { ActionState } from "@/actions/messages";
@@ -91,12 +92,23 @@ export async function addForecastClient(_prev: ActionState, formData: FormData):
     throw new ForbiddenError("Prism access required.");
   }
 
+  const withScope = formData.get("estimateScope")?.toString() === "1";
+  const estimate = withScope ? await scopeEstimateFromForm(formData) : null;
   const saved = await ensureForecastEngagement({
     acronym: formData.get("acronym")?.toString() ?? "",
     accountName: formData.get("accountName")?.toString() ?? "",
     prismStatus: "pipeline",
     actor,
-    auditMetadata: { source: "forecast-page" },
+    auditMetadata: { source: withScope ? "new-sites" : "forecast-page" },
+    ...(estimate
+      ? {
+          kickoffDate: estimate.kickoffDate,
+          initialGoLiveDate: estimate.targetGoLiveDate,
+          targetGoLiveDate: estimate.targetGoLiveDate,
+          estimatedHours: Math.round(estimate.estimatedHours),
+          scope: estimate.scope,
+        }
+      : {}),
   });
   if (!saved.ok) return { error: saved.error };
 

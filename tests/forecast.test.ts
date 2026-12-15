@@ -463,14 +463,17 @@ describe("Forecast+ weights card and scope pickers", () => {
       resolve(process.cwd(), "src/app/(app)/management/_components/engagement-create-form.tsx"),
       "utf8",
     );
+    const scope = readFileSync(resolve(process.cwd(), "src/components/forecast-scope-fields.tsx"), "utf8");
     const neu = readFileSync(
       resolve(process.cwd(), "src/app/(app)/projects/new/new-project-form.tsx"),
       "utf8",
     );
-    for (const src of [create, neu]) {
-      expect(src).toMatch(/SERVICE_LINE_LABELS/);
-      expect(src).toMatch(/Intake Assistant/);
-      expect(src).toMatch(/intakeAssistant/);
-    }
+    expect(create).toMatch(/ForecastScopeFields/);
+    expect(scope).toMatch(/SERVICE_LINE_LABELS/);
+    expect(scope).toMatch(/Intake Assistant/);
+    expect(scope).toMatch(/intakeAssistant/);
+    expect(neu).toMatch(/SERVICE_LINE_LABELS/);
+    expect(neu).toMatch(/Intake Assistant/);
+    expect(neu).toMatch(/intakeAssistant/);
   });
 });

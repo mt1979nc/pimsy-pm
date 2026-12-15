@@ -1,6 +1,6 @@
 {
   "name": "pimsy-pm",
-  "version": "1.18.54",
+  "version": "1.18.55",
   "description": "Implementation & project management platform with customer portal for PIMSY EHR",
   "scripts": {
     "dev": "next dev",
