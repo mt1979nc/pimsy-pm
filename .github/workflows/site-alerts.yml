@@ -1,0 +1,32 @@
+name: Site alerts
+
+# Optional fallback if Azure Logic App is not wired yet.
+# Prefer a Logic App after pimsy-cron-dock-delivery (about 08:45 America/Chicago).
+# No-ops when PATH_APP_URL or PATH_CRON_SECRET are unset.
+
+on:
+  schedule:
+    # 13:45 UTC ≈ 08:45 America/Chicago during CDT, after the Dock ingest.
+    - cron: "45 13 * * 1-5"
+  workflow_dispatch: {}
+
+concurrency:
+  group: site-alerts
+  cancel-in-progress: true
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: POST /api/cron/site-alerts
+        env:
+          PATH_APP_URL: ${{ secrets.PATH_APP_URL }}
+          PATH_CRON_SECRET: ${{ secrets.PATH_CRON_SECRET }}
+        run: |
+          if [ -z "$PATH_APP_URL" ] || [ -z "$PATH_CRON_SECRET" ]; then
+            echo "PATH_APP_URL / PATH_CRON_SECRET not set — skip (wire the Logic App instead)."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${PATH_CRON_SECRET}" \
+            "${PATH_APP_URL%/}/api/cron/site-alerts"

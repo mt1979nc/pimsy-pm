@@ -15,11 +15,13 @@ describe("P1 EHR color chrome", () => {
     expect(nav).toMatch(/ADMIN_AREA_LABEL/);
     expect(layout).toMatch(/<StaffSidebar/);
     expect(layout).toMatch(/<StaffUtilityBar/);
+    const menu = source("src/components/notification-menu.tsx");
     expect(bar).toMatch(/Search sites/);
-    expect(bar).toMatch(/Alerts/);
+    expect(bar).toMatch(/NotificationMenu/);
+    expect(menu).toMatch(/Alerts/);
     expect(bar).toMatch(/Profile/);
     expect(bar).toMatch(/#113c64/);
-    expect(bar).toMatch(/href="\/inbox"/);
+    expect(bar).toMatch(/"\/inbox"/);
     expect(bar).toMatch(/href="\/settings"/);
     expect(bar).toMatch(/action="\/projects"/);
   });

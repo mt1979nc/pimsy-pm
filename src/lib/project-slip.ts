@@ -94,6 +94,20 @@ export async function commitGoLiveSlip(opts: {
     .returning({ id: slipEvents.id });
   if (!row) throw new Error("slip insert returned no id");
 
+  try {
+    const { notifyGoLiveSlip } = await import("@/lib/run-site-alerts");
+    await notifyGoLiveSlip({
+      projectId: project.id,
+      acronym: project.code,
+      slipId: row.id,
+      days: slip.days,
+      fromDate: slip.fromDate,
+      toDate: slip.nextGoLive,
+    });
+  } catch (err) {
+    console.error("site alert for slip failed", err);
+  }
+
   await audit({
     actor: service ? null : actor,
     action: "project.go_live.slipped",

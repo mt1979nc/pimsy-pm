@@ -129,6 +129,46 @@ export const ALERT_TYPES: {
     staffDefault: true,
     customerDefault: false,
   },
+  {
+    type: "SITE_STATUS_CHANGED",
+    label: "Site needs a look",
+    description: "A site turns At risk or Needs attention.",
+    audience: "staff",
+    staffDefault: true,
+    customerDefault: false,
+  },
+  {
+    type: "GO_LIVE_SOON",
+    label: "Go-live in 7 days",
+    description: "A site's go-live date is 7 days away.",
+    audience: "staff",
+    staffDefault: false,
+    customerDefault: false,
+  },
+  {
+    type: "DOCK_THREAD_WAITING",
+    label: "Dock waiting on us",
+    description: "A Dock thread has been waiting on PIMSY for more than 2 days.",
+    audience: "staff",
+    staffDefault: false,
+    customerDefault: false,
+  },
+  {
+    type: "GO_LIVE_SLIP",
+    label: "Go-live slip",
+    description: "A go-live date moves.",
+    audience: "staff",
+    staffDefault: true,
+    customerDefault: false,
+  },
+  {
+    type: "HANDOFF_DUE",
+    label: "Handoff due",
+    description: "A handoff date is within 3 days, or has passed and the site is not handed off.",
+    audience: "staff",
+    staffDefault: true,
+    customerDefault: false,
+  },
 ];
 
 export function builtInDefaults(side: "staff" | "customer"): NotificationPrefs {
@@ -178,8 +218,12 @@ export function resolvePrefs(
   org?: { staffDefaults?: NotificationPrefs | null; customerDefaults?: NotificationPrefs | null } | null,
 ): NotificationPrefs {
   const side = sideForRole(user.role);
-  const fallback =
-    (side === "staff" ? org?.staffDefaults : org?.customerDefaults) ?? builtInDefaults(side);
+  const builtin = builtInDefaults(side);
+  const stored = side === "staff" ? org?.staffDefaults : org?.customerDefaults;
+  const fallback: NotificationPrefs = {
+    emailEnabled: stored?.emailEnabled ?? builtin.emailEnabled,
+    types: { ...builtin.types, ...(stored?.types ?? {}) },
+  };
 
   if (!user.notificationPrefs) return fallback;
   return {

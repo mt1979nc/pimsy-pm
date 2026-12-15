@@ -16,6 +16,7 @@ import { APP_VERSION } from "@/lib/version";
 import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "@/components/password-form";
 import { MyAlertSettings } from "@/components/alert-settings";
+import { saveSiteAlertRecipients } from "@/actions/site-alert-settings";
 import { typesFor, resolvePrefs, getOrgSettings } from "@/lib/notification-prefs";
 
 export const dynamic = "force-dynamic";
@@ -94,9 +95,50 @@ export default async function SettingsPage() {
           <PasswordForm hasPassword={!!me.passwordHash} />
         </Card>
 
+        {canEdit ? (
+          <Card>
+            <CardHeader
+              title="Site alert recipients"
+              subtitle="These people get site alerts. Leave everyone unchecked to use directors. If nobody is marked director, owners and admins get them."
+            />
+            <form action={saveSiteAlertRecipients} className="px-4 py-3">
+              <ul className="space-y-2">
+                {people.map((person) => (
+                  <li key={person.id}>
+                    <label className="flex items-start gap-2 text-[13.5px] text-ink">
+                      <input
+                        type="checkbox"
+                        name="recipient"
+                        value={person.id}
+                        defaultChecked={org.siteAlertRecipientIds?.includes(person.id) ?? false}
+                        className="mt-0.5 size-4 accent-[var(--color-brand)]"
+                      />
+                      <span>
+                        {person.name}
+                        <span className="text-ink-3">
+                          {" "}
+                          · {person.role.toLowerCase()}
+                          {person.isDirector ? " · director" : ""}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="submit"
+                className="mt-3 rounded-md bg-brand px-3 py-1.5 text-[13px] font-medium text-white"
+              >
+                Save recipients
+              </button>
+            </form>
+          </Card>
+        ) : null}
+
         <Card>
           <CardHeader
             title="Alerts"
+            subtitle="Email for each kind of alert. The bell always shows them."
           />
           <MyAlertSettings
             types={alertTypes}

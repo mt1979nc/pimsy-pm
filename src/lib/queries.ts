@@ -499,6 +499,14 @@ export async function recentNotifications(actor: Actor, limit = 20) {
   });
 }
 
+export async function unreadNotificationCount(userId: string) {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(notifications)
+    .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
+  return row?.n ?? 0;
+}
+
 export async function hoursLoggedThisWeek(actor: Actor) {
   const weekStart = startOfDay(addDays(new Date(), -6));
   const [row] = await db
