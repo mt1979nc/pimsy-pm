@@ -9,6 +9,12 @@ import { FormError, FormSuccess, SubmitButton } from "@/components/submit-button
 import { SlipHistoryList } from "@/components/slip-history";
 import { Badge, inputClass } from "@/components/ui";
 import { DOCK_PANEL_EMPTY, type DockPanelLine } from "@/lib/dock-panel";
+import { summarizeDockStatuses, type DockSiteStatus, type DockSiteStatusKind } from "@/lib/dock-site-status";
+
+export type SiteDockView = {
+  lines: DockPanelLine[];
+  status: DockSiteStatus;
+};
 import {
   CAPACITY_PHASE_LABELS,
   CAPACITY_PHASES,
@@ -41,7 +47,7 @@ export function CapacityMemberBody({
   showSites: boolean;
   viewOnly?: boolean;
   /** Present on My sites. Omitted on Team capacity, which keeps the row as it is. */
-  dockBySiteId?: Record<string, DockPanelLine[]>;
+  dockBySiteId?: Record<string, SiteDockView>;
 }) {
   return (
     <div className="border-t border-border">
@@ -52,7 +58,7 @@ export function CapacityMemberBody({
         ) : (
           <ul>
             {sites.map((site) => (
-              <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dockLines={dockBySiteId?.[site.id]} />
+              <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dock={dockBySiteId?.[site.id]} />
             ))}
           </ul>
         )
@@ -68,16 +74,17 @@ export function CapacityUnassignedSites({
 }: {
   sites: CapacitySiteRow[];
   viewOnly?: boolean;
-  dockBySiteId?: Record<string, DockPanelLine[]>;
+  dockBySiteId?: Record<string, SiteDockView>;
 }) {
   if (sites.length === 0) return null;
   return (
     <section className="mt-3 rounded-xl border border-border bg-surface">
       <h3 className="px-3 pt-3 text-[13px] font-semibold text-ink">Unassigned</h3>
+      <AttentionNote sites={sites} dockBySiteId={dockBySiteId} />
       <p className="px-3 pb-1 text-[12px] text-ink-3">No specialist on the site.</p>
       <ul className="border-t border-border">
         {sites.map((site) => (
-          <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dockLines={dockBySiteId?.[site.id]} />
+          <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dock={dockBySiteId?.[site.id]} />
         ))}
       </ul>
     </section>
@@ -118,15 +125,16 @@ function MemberControls({
 function CapacitySiteRow({
   site,
   viewOnly = false,
-  dockLines,
+  dock,
 }: {
   site: CapacitySiteRow;
   viewOnly?: boolean;
-  /** Undefined on Team capacity. An array, possibly empty, on My sites. */
-  dockLines?: DockPanelLine[];
+  /** Undefined on Team capacity. Set on My sites, even when the scrape has no row. */
+  dock?: SiteDockView;
 }) {
   const [open, setOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
+  const dockLines = dock?.lines;
   const badge = capacityNoteBadge({ prismStatus: site.prismStatus, prismNote: site.prismNote });
   const [phase, setPhase] = useState<CapacityPhase | null>(site.currentPhase);
   const [phaseError, setPhaseError] = useState<string | undefined>();
@@ -253,10 +261,61 @@ function CapacitySiteRow({
           {hoursLabel(site.weeklyHours)}h/wk
         </span>
       </div>
+      {dock ? <SiteStatus status={dock.status} /> : null}
       {viewOnly ? null : <FormError error={phaseError} />}
       {dockLines && dockOpen ? <DockLines lines={dockLines} /> : null}
       {!viewOnly && open ? <SiteSlipPanel site={site} /> : null}
     </li>
+  );
+}
+
+const STATUS_DOT: Record<DockSiteStatusKind, string> = {
+  "at-risk": "bg-red",
+  "needs-attention": "bg-amber",
+  "on-track": "bg-green",
+  "no-dock-data": "bg-ink-3",
+};
+
+const STATUS_TEXT: Record<DockSiteStatusKind, string> = {
+  "at-risk": "text-red",
+  "needs-attention": "text-amber",
+  "on-track": "text-green",
+  "no-dock-data": "text-ink-3",
+};
+
+function SiteStatus({ status }: { status: DockSiteStatus }) {
+  return (
+    <p className="mt-1.5 flex min-w-0 items-baseline gap-1.5 text-[11.5px] leading-snug">
+      <span className={cn("size-1.5 shrink-0 translate-y-[-1px] rounded-full", STATUS_DOT[status.kind])} aria-hidden />
+      <span className={cn("shrink-0 font-medium", STATUS_TEXT[status.kind])}>{status.label}</span>
+      {status.reason ? <span className="min-w-0 text-ink-3">{status.reason}</span> : null}
+    </p>
+  );
+}
+
+function AttentionNote({
+  sites,
+  dockBySiteId,
+}: {
+  sites: CapacitySiteRow[];
+  dockBySiteId?: Record<string, SiteDockView>;
+}) {
+  if (!dockBySiteId) return null;
+  const summary = summarizeDockStatuses(
+    sites.flatMap((site) => {
+      const kind = dockBySiteId[site.id]?.status.kind;
+      return kind ? [kind] : [];
+    }),
+  );
+  if (summary.atRisk === 0 && summary.needsAttention === 0) return null;
+  return (
+    <p className="px-3 pb-1 text-[11.5px]">
+      {summary.atRisk > 0 ? <span className="font-medium text-red">{summary.atRisk} at risk</span> : null}
+      {summary.atRisk > 0 && summary.needsAttention > 0 ? <span className="text-ink-3"> · </span> : null}
+      {summary.needsAttention > 0 ? (
+        <span className="font-medium text-amber">{summary.needsAttention} needs attention</span>
+      ) : null}
+    </p>
   );
 }
 
