@@ -15,12 +15,20 @@ import { projects, slipEvents, users } from "@/db/schema";
 import { slipGoLiveBlocked } from "@/lib/path-config-rules";
 import { audit } from "@/lib/audit";
 import type { Actor } from "@/lib/authz";
+import { serviceAuditMetadata } from "@/lib/service-key";
 import { fmtDate, parseDateInput, toDateInput, utcCalendarDaysBetween, utcDayKey } from "@/lib/dates";
 import { finalizeGoLiveDate, goLiveDirection } from "@/lib/go-live-weekday";
 import { slipPersistencePlan } from "@/lib/capacity-phase";
 import { resolveSlipPush, shouldCascadeReschedule, cascadeRescheduleProject } from "@/lib/project-timeline";
 
-export type SlipSource = "settings" | "management" | "weekly" | "capacity";
+export type SlipSource = "settings" | "management" | "weekly" | "capacity" | "service";
+
+export type ServiceSlipActor = { kind: "service" };
+export type SlipActor = Actor | ServiceSlipActor;
+
+export function isServiceSlipActor(actor: SlipActor): actor is ServiceSlipActor {
+  return "kind" in actor && actor.kind === "service";
+}
 
 export type ResolvedSlip = {
   nextGoLive: Date;
@@ -55,7 +63,7 @@ export function slipFieldsFromForm(formData: FormData): {
 
 /** Insert the slip event and write the audit row. Callers rescale dates. */
 export async function commitGoLiveSlip(opts: {
-  actor: Actor;
+  actor: SlipActor;
   project: {
     id: string;
     code: string;
@@ -64,31 +72,47 @@ export async function commitGoLiveSlip(opts: {
   source: SlipSource;
   /** False records the event and leaves target go-live where it is. */
   goLiveApplied?: boolean;
-}): Promise<void> {
+  /** Present only for the service key. Tags the audit row as service:grok-bot. */
+  serviceAudit?: { route: string; changedFields: string[] };
+}): Promise<string> {
   const { actor, project, slip, source } = opts;
   const goLiveApplied = opts.goLiveApplied !== false;
+  const service = isServiceSlipActor(actor);
 
-  await db.insert(slipEvents).values({
-    projectId: project.id,
-    fromDate: slip.fromDate,
-    toDate: slip.nextGoLive,
-    days: slip.days,
-    cause: slip.cause,
-    note: slip.note,
-    goLiveApplied,
-    createdById: actor.id,
-  });
+  const [row] = await db
+    .insert(slipEvents)
+    .values({
+      projectId: project.id,
+      fromDate: slip.fromDate,
+      toDate: slip.nextGoLive,
+      days: slip.days,
+      cause: slip.cause,
+      note: slip.note,
+      goLiveApplied,
+      createdById: service ? null : actor.id,
+    })
+    .returning({ id: slipEvents.id });
+  if (!row) throw new Error("slip insert returned no id");
 
   await audit({
-    actor,
+    actor: service ? null : actor,
     action: "project.go_live.slipped",
     entityType: "project",
     entityId: project.id,
     summary: goLiveApplied
       ? `${project.code}: go-live moved ${slip.days > 0 ? "+" : ""}${slip.days}d`
       : `${project.code}: slip recorded, go-live unchanged`,
-    metadata: { days: slip.days, cause: slip.cause, source, goLiveApplied },
+    metadata: service
+      ? serviceAuditMetadata(opts.serviceAudit?.route ?? "POST /api/service/slips", opts.serviceAudit?.changedFields ?? ["targetGoLiveDate"], {
+          days: slip.days,
+          cause: slip.cause,
+          source,
+          goLiveApplied,
+          slipId: row.id,
+        })
+      : { days: slip.days, cause: slip.cause, source, goLiveApplied },
   });
+  return row.id;
 }
 
 /**
@@ -96,13 +120,15 @@ export async function commitGoLiveSlip(opts: {
  * event + cascade. Used by Settings and the weekly-meeting roster.
  */
 export async function applyRequiredProjectSlip(opts: {
-  actor: Actor;
+  actor: SlipActor;
   projectId: string;
   requestedGoLive: Date | null;
   slipDaysRaw: string | undefined;
   slipCause: string | undefined;
   slipNote: string | undefined;
   source: SlipSource;
+  /** Present only for the service key. */
+  serviceAudit?: { route: string; changedFields: string[] };
   /**
    * Capacity / Record slip. Default true so older callers still move the date.
    * The Record slip form always sends an explicit choice.
@@ -120,6 +146,7 @@ export async function applyRequiredProjectSlip(opts: {
       days: number;
       message: string;
       targetGoLiveDate: string;
+      slipId: string;
     }
 > {
   const project = await db.query.projects.findFirst({
@@ -162,19 +189,23 @@ export async function applyRequiredProjectSlip(opts: {
   }
 
   const approveGoLive = opts.approveGoLive !== false;
-  const approver = await db.query.users.findFirst({
-    where: eq(users.id, opts.actor.id),
-    columns: { isDirector: true, role: true },
-  });
-  if (
-    slipGoLiveBlocked({
-      days,
-      approveGoLive,
-      role: approver?.role ?? opts.actor.role,
-      isDirector: approver?.isDirector === true,
-    })
-  ) {
-    return { ok: false, error: "A director has to approve this slip." };
+  // The service key is the allowlisted integration for routine slip updates.
+  // It is not a staff director, and this does not change the director rule in the UI.
+  if (!isServiceSlipActor(opts.actor)) {
+    const approver = await db.query.users.findFirst({
+      where: eq(users.id, opts.actor.id),
+      columns: { isDirector: true, role: true },
+    });
+    if (
+      slipGoLiveBlocked({
+        days,
+        approveGoLive,
+        role: approver?.role ?? opts.actor.role,
+        isDirector: approver?.isDirector === true,
+      })
+    ) {
+      return { ok: false, error: "A director has to approve this slip." };
+    }
   }
 
   const plan = slipPersistencePlan(approveGoLive);
@@ -206,7 +237,7 @@ export async function applyRequiredProjectSlip(opts: {
     }
   }
 
-  await commitGoLiveSlip({
+  const slipId = await commitGoLiveSlip({
     actor: opts.actor,
     project: {
       id: project.id,
@@ -221,6 +252,7 @@ export async function applyRequiredProjectSlip(opts: {
     },
     source: opts.source,
     goLiveApplied: plan.goLiveApplied,
+    serviceAudit: opts.serviceAudit,
   });
 
   const storedGoLive = plan.updateGoLive ? nextGoLive : (previousGoLive ?? nextGoLive);
@@ -235,5 +267,6 @@ export async function applyRequiredProjectSlip(opts: {
     days,
     message,
     targetGoLiveDate: toDateInput(storedGoLive),
+    slipId,
   };
 }
