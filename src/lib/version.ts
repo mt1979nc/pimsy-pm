@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.51";
+export const APP_VERSION = "1.18.53";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,19 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.53",
+    date: "2026-12-15",
+    summary:
+      "Directors land on My sites: who has each site, its phase, go-live, days left, status, and handoff. The Dock panel reads the morning scrape only.",
+    highlights: [
+      "Owner, admin, and manager sign in to My sites. The sidebar is My sites, New sites, and Settings. Other roles keep their current home and menu.",
+      "My sites groups active sites by person. Show filters to one person, including a co-lead. Six columns: Site, Phase, Go-live, Days left, Status, Handoff. Pipeline sites are on New sites. Handed-off sites stay on the Roster.",
+      "New sites puts Add site at the top. It is the same save as Forecast Add client. Forecast, Forecast+, Team capacity, Team, Roster, Analysis, and Dock delivery stay at their current URLs under Settings → More.",
+      "From Dock shows Late tasks when the morning scrape has a count, and Open in Dock when a thread has a link. Otherwise it says No Dock data yet. Tasks done and Customer last opened are not in the scrape, so they are not shown. No Dock API key. No schema migrate.",
+      "No fields, slips, history, audit, or analytics were removed.",
+    ],
+  },
   {
     version: "1.18.51",
     date: "2026-12-14",

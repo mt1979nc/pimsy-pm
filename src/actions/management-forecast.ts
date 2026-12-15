@@ -101,6 +101,8 @@ export async function addForecastClient(_prev: ActionState, formData: FormData):
   if (!saved.ok) return { error: saved.error };
 
   revalidatePrismSurfaces(saved.id);
+  const stayOnNewSites = formData.get("returnTo")?.toString() === "/new-sites";
+  if (saved.created && stayOnNewSites) redirect("/new-sites");
   if (saved.created) redirect(`/management/engagements?q=${encodeURIComponent(saved.acronym)}`);
   redirect(`/management/engagements/${saved.id}`);
 }

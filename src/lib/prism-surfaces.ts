@@ -14,6 +14,8 @@ export function revalidatePrismSurfaces(projectId?: string) {
   revalidatePath("/management/team");
   revalidatePath("/management/capacity");
   revalidatePath("/management/analysis");
+  revalidatePath("/my-sites");
+  revalidatePath("/new-sites");
   revalidatePath("/reports");
   revalidatePath("/dashboard");
   revalidatePath("/projects");

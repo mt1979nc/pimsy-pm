@@ -6,7 +6,8 @@
  * behind PATH_ARCHIVED_MODULES (see archived-modules.ts). Analytics pages that
  * were not archived stay either way.
  *
- * Portfolio landing matches canSeePortfolio (OWNER, ADMIN, MANAGER).
+ * Directors (OWNER, ADMIN, MANAGER) land on My sites. Other staff keep the
+ * flag-based home below.
  */
 
 import { archivedModulesEnabled } from "@/lib/archived-modules";
@@ -28,20 +29,21 @@ export function afterForcedPasswordChange(role: string): string {
   return staffHomeHref(role);
 }
 
+/** Owner, admin, and manager. The simple home and the three-item sidebar. */
+export function isDirectorHomeRole(role: string): boolean {
+  return PORTFOLIO_ROLES.has(role);
+}
+
 /**
- * Where staff land. Customers stay on the portal when that module is restored.
- * While archives are off, Portfolio (`/reports`) is hidden, so leadership lands
- * on the Prism overview. Day-to-day (`/dashboard`) is only the home when both
- * PATH_ARCHIVED_MODULES and PATH_DAY_TO_DAY are on.
+ * Where staff land. Directors open My sites. A capacity viewer opens Team
+ * capacity. Other staff keep the previous home: Settings, or Dashboard when
+ * day-to-day is restored.
  */
 export function staffHomeHref(role: string): string {
   if (isCapacityViewerRole(role)) return CAPACITY_VIEWER_HOME;
-  if (!archivedModulesEnabled()) {
-    if (PORTFOLIO_ROLES.has(role)) return "/management";
-    return "/settings";
-  }
+  if (isDirectorHomeRole(role)) return "/my-sites";
+  if (!archivedModulesEnabled()) return "/settings";
   if (dayToDayEnabled()) return "/dashboard";
-  if (PORTFOLIO_ROLES.has(role)) return "/reports";
   return "/settings";
 }
 

@@ -20,19 +20,19 @@ describe("day-to-day feature flag", () => {
     delete process.env.PATH_DAY_TO_DAY;
     delete process.env.PATH_ARCHIVED_MODULES;
     expect(dayToDayEnabled()).toBe(false);
-    expect(staffHomeHref("OWNER")).toBe("/management");
-    expect(staffHomeHref("ADMIN")).toBe("/management");
-    expect(staffHomeHref("MANAGER")).toBe("/management");
+    expect(staffHomeHref("OWNER")).toBe("/my-sites");
+    expect(staffHomeHref("ADMIN")).toBe("/my-sites");
+    expect(staffHomeHref("MANAGER")).toBe("/my-sites");
     expect(staffHomeHref("SPECIALIST")).toBe("/settings");
     expect(staffHomeHref("MEMBER")).toBe("/settings");
 
     process.env.PATH_ARCHIVED_MODULES = "1";
-    expect(staffHomeHref("OWNER")).toBe("/reports");
+    expect(staffHomeHref("OWNER")).toBe("/my-sites");
     expect(staffHomeHref("SPECIALIST")).toBe("/settings");
 
     process.env.PATH_DAY_TO_DAY = "1";
     expect(dayToDayEnabled()).toBe(true);
-    expect(staffHomeHref("MANAGER")).toBe("/dashboard");
+    expect(staffHomeHref("MANAGER")).toBe("/my-sites");
     expect(staffHomeHref("SPECIALIST")).toBe("/dashboard");
 
     process.env.PATH_DAY_TO_DAY = "off";

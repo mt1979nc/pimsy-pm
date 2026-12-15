@@ -71,6 +71,17 @@ export function StaffSidebar({ sections }: { sections: StaffSidebarSection[] }) 
         const expanded = open.has(section.id);
         const buttonId = `staff-nav-${section.id}-button`;
         const panelId = `staff-nav-${section.id}`;
+        if (section.plain) {
+          return (
+            <div key={section.id} className={cn(index > 0 && "mt-3", "space-y-0.5")}>
+              {section.items.map((item) => (
+                <NavLink key={item.href} href={item.href} exact={item.exact} badge={item.badge}>
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          );
+        }
         return (
           <div key={section.id} className={cn(index > 0 && "mt-3")}>
             <button

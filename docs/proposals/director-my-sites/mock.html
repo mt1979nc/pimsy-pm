@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PATH — My sites (proposal)</title>
+  <style>
+    :root {
+      --blue: #113c64;
+      --blue-2: #0d2f4f;
+      --ink: #1c2833;
+      --muted: #5e7082;
+      --line: #d9e1e8;
+      --bg: #f4f7f9;
+      --white: #ffffff;
+      --soft: #e7eef3;
+      --late: #8d2f2f;
+      --late-bg: #f8ecec;
+      --soon: #8a5a00;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .app { display: grid; grid-template-columns: 196px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--blue);
+      color: #fff;
+      padding: 22px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .mark { padding: 0 8px; }
+    .mark strong { display: block; font-size: 18px; letter-spacing: 0.04em; font-weight: 650; }
+    .mark span { display: block; margin-top: 4px; font-size: 11px; line-height: 1.35; color: #c5d5e2; }
+    nav { display: flex; flex-direction: column; gap: 4px; }
+    nav button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #d5e3ee;
+      text-align: left;
+      font: inherit;
+      font-size: 14px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    nav button[aria-current="page"] { background: var(--blue-2); color: #fff; font-weight: 650; }
+    .side-note { margin-top: auto; padding: 0 8px; font-size: 11px; line-height: 1.4; color: #b7c9d6; }
+    main { min-width: 0; padding: 28px 32px 40px; }
+    .banner {
+      margin: 0 0 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+    .lede { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+    .toolbar { display: flex; align-items: end; gap: 16px; margin: 18px 0 14px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    select, input[type="text"] {
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      min-width: 180px;
+    }
+    .sheet {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      min-width: 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    tr.group td {
+      background: var(--soft);
+      font-size: 13px;
+      font-weight: 650;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    tr.site { cursor: pointer; }
+    tr.site:hover td { background: #f7fafc; }
+    tr.site[aria-selected="true"] td { background: #eef4f8; }
+    .site-name { font-weight: 650; }
+    .site-code { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); font-weight: 400; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.num { text-align: right; }
+    .late { color: var(--late); font-weight: 650; }
+    .soon { color: var(--soon); font-weight: 650; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    .layout.solo { grid-template-columns: minmax(0, 1fr); }
+    .panel {
+      background: var(--white);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 16px 18px;
+    }
+    .panel h2 { margin: 0; font-size: 18px; }
+    .panel .code { margin: 2px 0 12px; color: var(--muted); font-size: 12px; }
+    .facts { margin: 0; }
+    .facts div { margin: 0 0 10px; }
+    .facts dt { color: var(--muted); font-size: 12px; }
+    .facts dd { margin: 1px 0 0; font-size: 14px; }
+    .dock {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .dock h3 { margin: 0 0 8px; font-size: 13px; }
+    .dock p { margin: 0 0 6px; font-size: 14px; }
+    .dock a { color: var(--blue); }
+    .quiet { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+    .form {
+      display: grid;
+      grid-template-columns: 160px 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin: 16px 0 22px;
+    }
+    .form button, .text-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      color: #fff;
+      background: var(--blue);
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    h2.section { margin: 0 0 8px; font-size: 15px; }
+    .more { margin: 14px 0 0; font-size: 13px; }
+    .more a { color: var(--blue); }
+    .empty { padding: 28px 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="mark">
+        <strong>PATH</strong>
+        <span>Plan · Assign · Track · Handoff</span>
+      </div>
+      <nav aria-label="Main">
+        <button type="button" id="nav-sites" data-go="sites">My sites</button>
+        <button type="button" id="nav-new" data-go="new">New sites</button>
+        <button type="button" id="nav-settings" data-go="settings">Settings</button>
+      </nav>
+      <p class="side-note">Proposal only. Charts, roster, and the Dock list stay in the product. They are not in this menu.</p>
+    </aside>
+    <main id="main"></main>
+  </div>
+  <script>
+    const AS_OF = "2026-12-15";
+    const PEOPLE = ["Specialist A", "Specialist B", "Specialist C"];
+    const SITES = [
+      { id: "north", person: "Specialist A", name: "North Clinic", code: "NORTH", phase: "Setup", goLive: "2027-03-02", status: "On track", handoff: "2027-04-06",
+        dock: { done: "62%", opened: "Dec 12", late: "3" } },
+      { id: "harbor", person: "Specialist A", name: "Harbor Clinic", code: "HARBOR", phase: "Training", goLive: "2027-01-20", status: "On track", handoff: "2027-02-17",
+        dock: { done: "81%", opened: "Dec 14", late: "0" } },
+      { id: "ridge", person: "Specialist A", name: "Ridge Clinic", code: "RIDGE", phase: "Almost live", goLive: "2027-01-06", status: "On track", handoff: "2027-01-20",
+        dock: { done: "94%", opened: "Dec 15", late: "1" } },
+      { id: "west", person: "Specialist B", name: "West Clinic", code: "WEST", phase: "Discovery", goLive: "2027-04-14", status: "On track", handoff: "",
+        dock: { done: "28%", opened: "Dec 9", late: "0" } },
+      { id: "south", person: "Specialist B", name: "South Clinic", code: "SOUTH", phase: "Setup", goLive: "2026-12-01", status: "Stuck", handoff: "",
+        dock: { done: "44%", opened: "Nov 22", late: "7" } },
+      { id: "cedar", person: "Specialist C", name: "Cedar Clinic", code: "CEDAR", phase: "Kickoff", goLive: "2027-06-01", status: "On track", handoff: "",
+        dock: { done: "11%", opened: "Dec 11", late: "0" } },
+      { id: "pine", person: "Specialist C", name: "Pine Clinic", code: "PINE", phase: "Not set", goLive: "2027-02-03", status: "On track", handoff: "2027-03-03",
+        dock: { done: "53%", opened: "Dec 8", late: "2" } },
+      { id: "sample", person: "", name: "Sample Clinic", code: "SAMPLE", phase: "Not started", goLive: "", status: "Not started", handoff: "",
+        dock: null },
+    ];
+    const NEW_SITES = [
+      { name: "Oak Clinic", code: "OAK", person: "", goLive: "" },
+      { name: "Mesa Clinic", code: "MESA", person: "Specialist B", goLive: "2027-05-04" },
+      { name: "Brook Clinic", code: "BROOK", person: "", goLive: "" },
+    ];
+
+    const params = new URLSearchParams(location.search);
+    let screen = params.get("view") === "new" || params.get("view") === "settings" ? params.get("view") : "sites";
+    let person = params.get("person") || "";
+    let openId = params.get("open") || "";
+
+    function daysLeft(iso) {
+      if (!iso) return null;
+      const a = new Date(AS_OF + "T12:00:00Z");
+      const b = new Date(iso + "T12:00:00Z");
+      return Math.round((b - a) / 86400000);
+    }
+    function pretty(iso) {
+      if (!iso) return "—";
+      const [y, m, d] = iso.split("-").map(Number);
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return months[m - 1] + " " + d + ", " + y;
+    }
+    function daysCell(iso) {
+      const n = daysLeft(iso);
+      if (n == null) return "—";
+      if (n < 0) return '<span class="late">' + Math.abs(n) + " late</span>";
+      if (n <= 30) return '<span class="soon">' + n + "</span>";
+      return String(n);
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    }
+
+    function paintNav() {
+      document.getElementById("nav-sites").setAttribute("aria-current", screen === "sites" ? "page" : "false");
+      document.getElementById("nav-new").setAttribute("aria-current", screen === "new" ? "page" : "false");
+      document.getElementById("nav-settings").setAttribute("aria-current", screen === "settings" ? "page" : "false");
+    }
+
+    function siteRows() {
+      const rows = SITES.filter((s) => !person || s.person === person);
+      const groups = [];
+      const order = person ? [person] : [...PEOPLE, ""];
+      for (const who of order) {
+        const items = rows.filter((s) => s.person === who);
+        if (items.length) groups.push({ who, items });
+      }
+      if (!groups.length) return '<p class="empty">No sites for this person.</p>';
+      const body = groups.map((g) => {
+        const label = g.who ? g.who : "No one yet";
+        const head = '<tr class="group"><td colspan="6">' + esc(label) + " · " + g.items.length + (g.items.length === 1 ? " site" : " sites") + "</td></tr>";
+        const lines = g.items.map((s) => {
+          const selected = s.id === openId ? ' aria-selected="true"' : "";
+          return '<tr class="site" data-id="' + s.id + '"' + selected + ">" +
+            '<td><span class="site-name">' + esc(s.name) + '</span><span class="site-code">' + esc(s.code) + "</span></td>" +
+            "<td>" + esc(s.phase) + "</td>" +
+            "<td>" + esc(pretty(s.goLive)) + "</td>" +
+            '<td class="num">' + daysCell(s.goLive) + "</td>" +
+            "<td>" + esc(s.status) + "</td>" +
+            "<td>" + esc(pretty(s.handoff)) + "</td></tr>";
+        }).join("");
+        return head + lines;
+      }).join("");
+      return '<div class="sheet"><table><thead><tr>' +
+        "<th>Site</th><th>Phase</th><th>Go-live</th><th class=\"num\">Days left</th><th>Status</th><th>Handoff</th>" +
+        "</tr></thead><tbody>" + body + "</tbody></table></div>";
+    }
+
+    function panel() {
+      const s = SITES.find((row) => row.id === openId);
+      if (!s) return "";
+      const dock = s.dock
+        ? '<div class="dock"><h3>From Dock</h3>' +
+          "<p>Tasks done " + esc(s.dock.done) + "</p>" +
+          "<p>Customer last opened " + esc(s.dock.opened) + "</p>" +
+          "<p>Late tasks " + esc(s.dock.late) + "</p>" +
+          '<p><a href="https://pimsyehr.dock.us">Open in Dock</a></p>' +
+          '<p class="quiet">Sample numbers. A morning refresh would fill this in.</p></div>'
+        : '<div class="dock"><h3>From Dock</h3><p>No Dock site matched yet.</p></div>';
+      return '<aside class="panel" aria-label="Site">' +
+        "<h2>" + esc(s.name) + "</h2>" +
+        '<p class="code">' + esc(s.code) + "</p>" +
+        '<dl class="facts">' +
+        "<div><dt>Who</dt><dd>" + esc(s.person || "No one yet") + "</dd></div>" +
+        "<div><dt>Phase</dt><dd>" + esc(s.phase) + "</dd></div>" +
+        "<div><dt>Go-live</dt><dd>" + esc(pretty(s.goLive)) + "</dd></div>" +
+        "<div><dt>Days left</dt><dd>" + daysCell(s.goLive) + "</dd></div>" +
+        "<div><dt>Status</dt><dd>" + esc(s.status) + "</dd></div>" +
+        "<div><dt>Handoff</dt><dd>" + esc(pretty(s.handoff)) + "</dd></div>" +
+        "</dl>" + dock + "</aside>";
+    }
+
+    function paint() {
+      paintNav();
+      const main = document.getElementById("main");
+      if (screen === "settings") {
+        main.innerHTML = '<p class="banner">Proposal mock. Sample names. Not live PATH data. As of Dec 15, 2026.</p>' +
+          "<h1>Settings</h1><p class=\"lede\">Same Settings page as today. Charts, the full roster, team hours, and the Dock list would be linked from here. Nothing is deleted.</p>";
+        return;
+      }
+      if (screen === "new") {
+        const rows = NEW_SITES.map((s) => "<tr><td><span class=\"site-name\">" + esc(s.name) + "</span><span class=\"site-code\">" + esc(s.code) + "</span></td><td>" +
+          esc(s.person || "No one yet") + "</td><td>" + esc(pretty(s.goLive)) + "</td></tr>").join("");
+        main.innerHTML = '<p class="banner">Proposal mock. Sample names. Not live PATH data.</p>' +
+          "<h1>New sites</h1>" +
+          '<p class="lede">Add a site you might take on. It stays here until someone is assigned.</p>' +
+          '<form class="form" id="add-form">' +
+          '<label>Site code<input name="code" required placeholder="OAK" /></label>' +
+          '<label>Customer name<input name="customer" required placeholder="Oak Clinic" /></label>' +
+          '<button type="submit">Add site</button></form>' +
+          '<h2 class="section">Not started yet</h2>' +
+          '<div class="sheet"><table><thead><tr><th>Site</th><th>Who</th><th>Go-live</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+          '<p class="more"><a href="/management/engagements/new">Need a date first? Estimate a go-live.</a></p>';
+        document.getElementById("add-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const data = new FormData(e.target);
+          NEW_SITES.unshift({ name: String(data.get("customer") || "New clinic"), code: String(data.get("code") || "NEW").toUpperCase(), person: "", goLive: "" });
+          e.target.reset();
+          paint();
+        });
+        return;
+      }
+      const options = ['<option value="">Everyone</option>'].concat(PEOPLE.map((p) =>
+        '<option value="' + esc(p) + '"' + (p === person ? " selected" : "") + ">" + esc(p) + "</option>")).join("");
+      const open = Boolean(openId && SITES.some((s) => s.id === openId));
+      main.innerHTML = '<p class="banner">Proposal mock. Sample names. Not live PATH data. Days left are from Dec 15, 2026.</p>' +
+        "<h1>My sites</h1>" +
+        '<p class="lede">Every site, who has it, and when it goes live.</p>' +
+        '<div class="toolbar"><label>Show<select id="who">' + options + "</select></label></div>" +
+        '<div class="' + (open ? "layout" : "layout solo") + '">' + siteRows() + (open ? panel() : "") + "</div>";
+      document.getElementById("who").addEventListener("change", (e) => {
+        person = e.target.value;
+        openId = "";
+        paint();
+      });
+      main.querySelectorAll("tr.site").forEach((row) => {
+        row.addEventListener("click", () => {
+          openId = openId === row.dataset.id ? "" : row.dataset.id;
+          paint();
+        });
+      });
+    }
+
+    document.querySelectorAll("nav button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        screen = btn.dataset.go;
+        if (screen !== "sites") openId = "";
+        paint();
+      });
+    });
+    paint();
+  </script>
+</body>
+</html>
