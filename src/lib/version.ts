@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.55";
+export const APP_VERSION = "1.18.56";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,18 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.56",
+    date: "2026-12-15",
+    summary: "My sites marks each site At risk, Needs attention, On track, or No Dock data from the morning scrape.",
+    highlights: [
+      "The status is computed when the page is read. It uses the latest Dock snapshot, matched by acronym the same way the Dock panel matches, plus PATH's go-live date. Nothing is stored.",
+      "At risk: go-live has passed and the site is not handed off, or go-live is within 14 days and overdue tasks are greater than zero. Needs attention: overdue tasks, or a thread waiting on PIMSY. On track: Dock data and neither of those. No Dock data: no snapshot row. A past go-live is still At risk.",
+      "A missing overdue count counts as zero and is left off the reason. The reason keeps only the parts that are known and not zero, such as 3 overdue, 2 waiting on us, and 9 days to go-live.",
+      "Each person's card counts At risk and Needs attention sites. The page says Dock data as of the snapshot time in Central Time. The 14-day window is DOCK_AT_RISK_DAYS.",
+      "No schema change. Team capacity, Forecast+, and the other pages stay.",
+    ],
+  },
   {
     version: "1.18.55",
     date: "2026-12-15",

@@ -192,6 +192,7 @@ export function MemberLoadCard({
   member,
   leading,
   action,
+  detail,
   className,
 }: {
   member: MemberLoad;
@@ -199,6 +200,8 @@ export function MemberLoadCard({
   leading?: ReactNode;
   /** Optional card action, used by Team capacity hide/unhide. */
   action?: ReactNode;
+  /** Optional line under the name. My sites uses it for At risk counts. */
+  detail?: ReactNode;
   className?: string;
 }) {
   const cap = numericHours(member.capacityHoursPerWeek);
@@ -222,6 +225,7 @@ export function MemberLoadCard({
             {member.capacityExempt ? <Badge tone="amber">Exempt</Badge> : null}
           </div>
           <div className="text-[12px] text-ink-3">{hoursText(cap)}h/wk declared</div>
+          {detail}
         </div>
         {action ? (
           <div className="flex shrink-0 flex-col items-end gap-1">

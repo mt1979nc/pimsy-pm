@@ -6,6 +6,7 @@ import { setCapacityMemberHidden } from "@/actions/capacity-board";
 import { CapacityMemberBody, CapacityUnassignedSites } from "@/components/capacity-site-rows";
 import { MemberLoadCard, type MemberLoad } from "@/components/charts";
 import type { CapacitySiteRow } from "@/lib/capacity-phase";
+import { summarizeDockStatuses, type DockSiteStatus } from "@/lib/dock-site-status";
 import type { DockPanelLine } from "@/lib/dock-panel";
 import { cn } from "@/lib/cn";
 import {
@@ -96,6 +97,32 @@ function cardBorder(member: MemberLoad): string {
   return "border-green";
 }
 
+function AttentionCounts({
+  sites,
+  dockBySiteId,
+}: {
+  sites: CapacitySiteRow[];
+  dockBySiteId?: Record<string, { status: DockSiteStatus }>;
+}) {
+  if (!dockBySiteId) return null;
+  const summary = summarizeDockStatuses(
+    sites.flatMap((site) => {
+      const kind = dockBySiteId[site.id]?.status.kind;
+      return kind ? [kind] : [];
+    }),
+  );
+  if (summary.atRisk === 0 && summary.needsAttention === 0) return null;
+  return (
+    <p className="mt-0.5 text-[11.5px]">
+      {summary.atRisk > 0 ? <span className="font-medium text-red">{summary.atRisk} at risk</span> : null}
+      {summary.atRisk > 0 && summary.needsAttention > 0 ? <span className="text-ink-3"> · </span> : null}
+      {summary.needsAttention > 0 ? (
+        <span className="font-medium text-amber">{summary.needsAttention} needs attention</span>
+      ) : null}
+    </p>
+  );
+}
+
 function showSiteBody(member: MemberLoad, sites: CapacitySiteRow[]): boolean {
   if (sites.length > 0) return true;
   return member.canLead !== false && !member.capacityExempt;
@@ -116,7 +143,7 @@ export function ReorderableMemberLoadCards({
   /** Capacity viewer: no hide, reorder, or edit. */
   viewOnly?: boolean;
   /** My sites passes this so each site row can open the morning Dock scrape. */
-  dockBySiteId?: Record<string, DockPanelLine[]>;
+  dockBySiteId?: Record<string, { lines: DockPanelLine[]; status: DockSiteStatus }>;
   /** Null hides the title. Team capacity keeps the default. */
   heading?: string | null;
 }) {
@@ -213,6 +240,7 @@ export function ReorderableMemberLoadCards({
             <MemberLoadCard
               className="rounded-none border-0 shadow-none"
               member={member}
+              detail={<AttentionCounts sites={sitesByMember?.[member.id] ?? []} dockBySiteId={dockBySiteId} />}
               action={viewOnly ? undefined : <CapacityHideButton member={member} />}
               leading={viewOnly ? undefined : (
                 <div className="flex shrink-0 flex-col items-center gap-0.5">
