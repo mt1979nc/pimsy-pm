@@ -8,6 +8,7 @@ import { recordProjectSlip } from "@/actions/projects";
 import { FormError, FormSuccess, SubmitButton } from "@/components/submit-button";
 import { SlipHistoryList } from "@/components/slip-history";
 import { Badge, inputClass } from "@/components/ui";
+import { DOCK_PANEL_EMPTY, type DockPanelLine } from "@/lib/dock-panel";
 import {
   CAPACITY_PHASE_LABELS,
   CAPACITY_PHASES,
@@ -31,6 +32,7 @@ export function CapacityMemberBody({
   sites,
   showSites,
   viewOnly = false,
+  dockBySiteId,
 }: {
   memberId: string;
   hoursPerWeek: number;
@@ -38,6 +40,8 @@ export function CapacityMemberBody({
   /** Site list stays hidden for an exempt non-lead with nothing assigned. Hours still show. */
   showSites: boolean;
   viewOnly?: boolean;
+  /** Present on My sites. Omitted on Team capacity, which keeps the row as it is. */
+  dockBySiteId?: Record<string, DockPanelLine[]>;
 }) {
   return (
     <div className="border-t border-border">
@@ -48,7 +52,7 @@ export function CapacityMemberBody({
         ) : (
           <ul>
             {sites.map((site) => (
-              <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} />
+              <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dockLines={dockBySiteId?.[site.id]} />
             ))}
           </ul>
         )
@@ -60,9 +64,11 @@ export function CapacityMemberBody({
 export function CapacityUnassignedSites({
   sites,
   viewOnly = false,
+  dockBySiteId,
 }: {
   sites: CapacitySiteRow[];
   viewOnly?: boolean;
+  dockBySiteId?: Record<string, DockPanelLine[]>;
 }) {
   if (sites.length === 0) return null;
   return (
@@ -71,7 +77,7 @@ export function CapacityUnassignedSites({
       <p className="px-3 pb-1 text-[12px] text-ink-3">No specialist on the site.</p>
       <ul className="border-t border-border">
         {sites.map((site) => (
-          <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} />
+          <CapacitySiteRow key={site.id} site={site} viewOnly={viewOnly} dockLines={dockBySiteId?.[site.id]} />
         ))}
       </ul>
     </section>
@@ -109,8 +115,18 @@ function MemberControls({
   );
 }
 
-function CapacitySiteRow({ site, viewOnly = false }: { site: CapacitySiteRow; viewOnly?: boolean }) {
+function CapacitySiteRow({
+  site,
+  viewOnly = false,
+  dockLines,
+}: {
+  site: CapacitySiteRow;
+  viewOnly?: boolean;
+  /** Undefined on Team capacity. An array, possibly empty, on My sites. */
+  dockLines?: DockPanelLine[];
+}) {
   const [open, setOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
   const badge = capacityNoteBadge({ prismStatus: site.prismStatus, prismNote: site.prismNote });
   const [phase, setPhase] = useState<CapacityPhase | null>(site.currentPhase);
   const [phaseError, setPhaseError] = useState<string | undefined>();
@@ -165,10 +181,23 @@ function CapacitySiteRow({ site, viewOnly = false }: { site: CapacitySiteRow; vi
         {site.splitPercent < 100 ? (
           <span className="shrink-0 text-[10px] text-ink-3">{site.splitPercent}%</span>
         ) : null}
-        {viewOnly ? null : (
+        {dockLines ? (
           <button
             type="button"
             className="ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
+            aria-expanded={dockOpen}
+            onClick={() => setDockOpen((v) => !v)}
+          >
+            {dockOpen ? "Hide Dock" : "Dock"}
+          </button>
+        ) : null}
+        {viewOnly ? null : (
+          <button
+            type="button"
+            className={cn(
+              "shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink",
+              dockLines ? null : "ml-auto",
+            )}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
@@ -225,8 +254,31 @@ function CapacitySiteRow({ site, viewOnly = false }: { site: CapacitySiteRow; vi
         </span>
       </div>
       {viewOnly ? null : <FormError error={phaseError} />}
+      {dockLines && dockOpen ? <DockLines lines={dockLines} /> : null}
       {!viewOnly && open ? <SiteSlipPanel site={site} /> : null}
     </li>
+  );
+}
+
+function DockLines({ lines }: { lines: DockPanelLine[] }) {
+  if (lines.length === 0) {
+    return <p className="mt-2 text-[12.5px] text-ink-3">{DOCK_PANEL_EMPTY}</p>;
+  }
+  return (
+    <div className="mt-2 space-y-0.5 text-[12.5px] text-ink">
+      <p className="font-semibold">From Dock</p>
+      {lines.map((line) =>
+        line.kind === "late" ? (
+          <p key="late">Late tasks {line.count}</p>
+        ) : (
+          <p key="open">
+            <a href={line.href} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
+              Open in Dock
+            </a>
+          </p>
+        ),
+      )}
+    </div>
   );
 }
 

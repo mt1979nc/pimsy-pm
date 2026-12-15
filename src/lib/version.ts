@@ -10,7 +10,7 @@
  * newest-first entry to RELEASE_NOTES — staff Update History (`/updates`)
  * reads that list. Do not invent a separate CMS.
  */
-export const APP_VERSION = "1.18.54";
+export const APP_VERSION = "1.18.55";
 
 export type ReleaseNote = {
   version: string;
@@ -23,6 +23,19 @@ export type ReleaseNote = {
 
 /** One entry per release, newest first. Staff-only `/updates` is fed by this. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "1.18.55",
+    date: "2026-12-15",
+    summary:
+      "My sites shows each specialist's cards. New sites estimates scope with the same Forecast+ weights.",
+    highlights: [
+      "My sites keeps its address and sidebar item. The table is replaced by the Team capacity cards: the person, their sites, phase, go-live, and this week's load. Team capacity itself is unchanged under Settings → More.",
+      "Dock on a site row opens Late tasks and Open in Dock from the morning scrape, or No Dock data yet. The site name still opens the profile.",
+      "New sites adds the Forecast+ scope fields: users, locations, form pages, trainings per week, every service line (including Eating Disorder and Court Ordered), state compliance, minimal org structure, and Intake Assistant. Billing setup hours are always in the estimate, the same as Forecast+.",
+      "Hours, days, and the suggested go-live update as the boxes change. Saving writes a Pipeline engagement on the Roster Active tab with the same scope Forecast+ stores. The same acronym is not added twice.",
+      "No schema change. Forecast+ and the other pages stay.",
+    ],
+  },
   {
     version: "1.18.54",
     date: "2026-12-15",

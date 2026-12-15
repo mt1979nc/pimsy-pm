@@ -1,10 +1,14 @@
 import Link from "next/link";
 
 import { listEngagements } from "@/actions/management-engagements";
-import { ForecastAddClientForm } from "@/app/(app)/management/_components/forecast-add-client-form";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
+import { SERVICE_LINE_LABELS } from "@/lib/estimator";
+import { loadRosterGoLiveContext } from "@/lib/forecast-data";
 import { requirePortfolioAccess } from "@/lib/guard";
 import { belongsOnNewSites, calendarDay, formatCalendarDay } from "@/lib/my-sites";
+import { currentPathConfig } from "@/lib/path-config-store";
+
+import { NewSiteForm } from "./new-site-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "New sites" };
@@ -12,7 +16,8 @@ export const metadata = { title: "New sites" };
 export default async function NewSitesPage() {
   await requirePortfolioAccess();
   const asOf = new Date();
-  const engagements = await listEngagements();
+  const [engagements, goLive] = await Promise.all([listEngagements(), loadRosterGoLiveContext()]);
+  const estimator = currentPathConfig().estimator;
   const rows = engagements
     .filter((row) =>
       belongsOnNewSites(
@@ -34,14 +39,22 @@ export default async function NewSitesPage() {
     .sort((a, b) => a.siteName.localeCompare(b.siteName) || a.acronym.localeCompare(b.acronym));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader
         title="New sites"
         subtitle="Add a site you might take on. It stays here until someone is assigned."
       />
       <Card>
-        <CardHeader title="Add a site" subtitle="Site code and customer name. The same code is not added twice." />
-        <ForecastAddClientForm returnTo="/new-sites" />
+        <CardHeader
+          title="Add a site"
+          subtitle="Site code, customer name, and the same scope Forecast+ uses. The same code is not added twice."
+        />
+        <NewSiteForm
+          durationSamples={goLive.samples}
+          exclusions={goLive.exclusions}
+          estimator={estimator}
+          lineLabels={estimator.serviceLineLabels ?? SERVICE_LINE_LABELS}
+        />
       </Card>
       <Card>
         <CardHeader title="Not started yet" />

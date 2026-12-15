@@ -6,6 +6,7 @@ import { setCapacityMemberHidden } from "@/actions/capacity-board";
 import { CapacityMemberBody, CapacityUnassignedSites } from "@/components/capacity-site-rows";
 import { MemberLoadCard, type MemberLoad } from "@/components/charts";
 import type { CapacitySiteRow } from "@/lib/capacity-phase";
+import type { DockPanelLine } from "@/lib/dock-panel";
 import { cn } from "@/lib/cn";
 import {
   CAPACITY_MEMBER_CARD_ORDER_KEY,
@@ -105,6 +106,8 @@ export function ReorderableMemberLoadCards({
   sitesByMember,
   unassignedSites = [],
   viewOnly = false,
+  dockBySiteId,
+  heading = "Team capacity",
 }: {
   members: MemberLoad[];
   /** Site rows under the specialist who owns them. Omitted on pages that only show headroom. */
@@ -112,6 +115,10 @@ export function ReorderableMemberLoadCards({
   unassignedSites?: CapacitySiteRow[];
   /** Capacity viewer: no hide, reorder, or edit. */
   viewOnly?: boolean;
+  /** My sites passes this so each site row can open the morning Dock scrape. */
+  dockBySiteId?: Record<string, DockPanelLine[]>;
+  /** Null hides the title. Team capacity keeps the default. */
+  heading?: string | null;
 }) {
   const [preferred, setPreferred] = useState<string[] | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -153,7 +160,7 @@ export function ReorderableMemberLoadCards({
   return (
     <>
     <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="text-[13.5px] font-semibold text-ink">Team capacity</h2>
+      {heading ? <h2 className="text-[13.5px] font-semibold text-ink">{heading}</h2> : <span />}
       <div className="flex flex-wrap items-center gap-3">
         {!viewOnly && hiddenCount > 0 ? (
           <button
@@ -264,6 +271,7 @@ export function ReorderableMemberLoadCards({
                 sites={sitesByMember[member.id] ?? []}
                 showSites={showSiteBody(member, sitesByMember[member.id] ?? [])}
                 viewOnly={viewOnly}
+                dockBySiteId={dockBySiteId}
               />
             ) : null}
             </div>
@@ -271,7 +279,7 @@ export function ReorderableMemberLoadCards({
         );
       })}
     </div>
-    <CapacityUnassignedSites sites={unassignedSites} viewOnly={viewOnly} />
+    <CapacityUnassignedSites sites={unassignedSites} viewOnly={viewOnly} dockBySiteId={dockBySiteId} />
     </>
   );
 }

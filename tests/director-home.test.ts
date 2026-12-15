@@ -250,7 +250,7 @@ describe("Dock panel from the morning scrape", () => {
       "src/lib/my-sites.ts",
       "src/lib/director-nav.ts",
       "src/app/(app)/my-sites/page.tsx",
-      "src/app/(app)/my-sites/my-sites-board.tsx",
+      "src/components/capacity-site-rows.tsx",
       "src/app/(app)/new-sites/page.tsx",
     ];
     const source = files.map((file) => readFileSync(resolve(process.cwd(), file), "utf8")).join("\n");

@@ -1,67 +1,45 @@
-import { Suspense } from "react";
-
-import { listEngagements } from "@/actions/management-engagements";
 import { PageHeader } from "@/components/ui";
-import { dockPanelLines, findDockScrapeSite } from "@/lib/dock-panel";
+import { ReorderableMemberLoadCards } from "@/components/reorderable-member-cards";
+import { dockPanelLines, findDockScrapeSite, type DockPanelLine } from "@/lib/dock-panel";
+import { loadCapacityBoard } from "@/lib/capacity-board";
 import { loadDockDeliveryBoard } from "@/lib/dock-delivery-store";
-import { belongsOnMySites, mySitePeople, presentMySite, type MySiteSource } from "@/lib/my-sites";
+import { memberLoadsFromForecast } from "@/lib/forecast";
+import { loadCapacityForecast } from "@/lib/forecast-data";
 import { requirePortfolioAccess } from "@/lib/guard";
-
-import { MySitesBoard } from "./my-sites-board";
+import type { CapacitySiteRow } from "@/lib/capacity-phase";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My sites" };
 
+function dockForSites(sites: CapacitySiteRow[], scrape: { acronym: string; overdueTaskCount: number | null; threads: { url: string | null }[] }[]) {
+  const dockBySiteId: Record<string, DockPanelLine[]> = {};
+  for (const site of sites) {
+    if (dockBySiteId[site.id]) continue;
+    const hit = findDockScrapeSite([site.acronym], scrape);
+    dockBySiteId[site.id] = dockPanelLines(
+      hit ? { acronym: hit.acronym, overdueTaskCount: hit.overdueTaskCount, threads: hit.threads } : null,
+    );
+  }
+  return dockBySiteId;
+}
+
 export default async function MySitesPage() {
   await requirePortfolioAccess();
-  const asOf = new Date();
-  const [engagements, board] = await Promise.all([listEngagements(), loadDockDeliveryBoard(asOf)]);
-  const scrape = board?.rows ?? [];
-  const sources: MySiteSource[] = engagements
-    .filter((row) =>
-      belongsOnMySites(
-        {
-          projectStatus: row.projectStatus,
-          capacityHandoffOn: row.capacityHandoffOn,
-          effectivePrismStatus: row.effectivePrismStatus,
-        },
-        asOf,
-      ),
-    )
-    .map((row) => {
-      const site = findDockScrapeSite([row.crmAcronym, row.code], scrape);
-      return {
-        id: row.id,
-        siteName: row.customerName?.trim() || row.name,
-        acronym: row.acronym,
-        phase: row.currentPhase,
-        goLive: row.targetGoLiveDate,
-        status: row.effectivePrismStatus,
-        handoff: row.capacityHandoffOn,
-        projectStatus: row.projectStatus,
-        effectivePrismStatus: row.effectivePrismStatus,
-        leadId: row.leadId,
-        leadName: row.leadName,
-        coLeadId: row.coLeadId,
-        coLeadName: row.coLeadName,
-        thirdId: row.thirdSpecialistId,
-        thirdName: row.thirdSpecialistName,
-        dockLines: dockPanelLines(
-          site
-            ? { acronym: site.acronym, overdueTaskCount: site.overdueTaskCount, threads: site.threads }
-            : null,
-        ),
-      };
-    });
-  const rows = sources.map((source) => presentMySite(source, asOf));
-  const people = mySitePeople(rows, sources);
+  const forecast = await loadCapacityForecast(12);
+  const [board, dock] = await Promise.all([loadCapacityBoard(forecast), loadDockDeliveryBoard()]);
+  const sites = [...Object.values(board.sitesByMember).flat(), ...board.unassigned];
+  const dockBySiteId = dockForSites(sites, dock?.rows ?? []);
 
   return (
     <div className="space-y-4" data-page-width="full">
-      <PageHeader title="My sites" subtitle="Every site, who has it, and when it goes live." />
-      <Suspense fallback={null}>
-        <MySitesBoard rows={rows} people={people} />
-      </Suspense>
+      <PageHeader title="My sites" subtitle="Each person's sites, phase, go-live, and this week's load." />
+      <ReorderableMemberLoadCards
+        members={memberLoadsFromForecast(forecast)}
+        sitesByMember={board.sitesByMember}
+        unassignedSites={board.unassigned}
+        dockBySiteId={dockBySiteId}
+        heading={null}
+      />
     </div>
   );
 }

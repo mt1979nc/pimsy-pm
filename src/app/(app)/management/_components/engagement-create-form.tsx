@@ -11,6 +11,7 @@ import {
   SERVICE_LINE_LABELS,
   type ImplementationScope,
 } from "@/lib/estimator";
+import { ForecastScopeFields } from "@/components/forecast-scope-fields";
 import {
   kickoffOrToday,
   recommendGoLive,
@@ -64,7 +65,6 @@ export function EngagementCreateForm({
       ? statuses
       : PRISM_STATUSES.map((key) => ({ key, label: PRISM_STATUS_LABELS[key] }));
   const lineLabels = estimator?.serviceLineLabels ?? SERVICE_LINE_LABELS;
-  const lineKeys = Object.keys(lineLabels);
   const [state, action] = useActionState(createEngagement, {});
   const [ownerError, setOwnerError] = useState<string | undefined>();
   const [scope, setScope] = useState<ImplementationScope>(DEFAULT_SCOPE);
@@ -108,15 +108,6 @@ export function EngagementCreateForm({
   function selectScenario(next: DiscoveryScenario) {
     setScenario(next);
     setGoLiveOverride(null);
-  }
-
-  function toggleServiceLine(key: string) {
-    setScope((s) => ({
-      ...s,
-      serviceLines: s.serviceLines.includes(key)
-        ? s.serviceLines.filter((l) => l !== key)
-        : [...s.serviceLines, key],
-    }));
   }
 
   return (
@@ -243,95 +234,7 @@ export function EngagementCreateForm({
 
         <section className="space-y-4">
           <h3 className="text-[12px] font-semibold uppercase tracking-wide text-ink-3">Forecast+ scope</h3>
-          <div className="grid gap-4 sm:grid-cols-4">
-            <Field label="Users" htmlFor="userCount">
-              <input
-                id="userCount"
-                name="userCount"
-                type="number"
-                min={1}
-                value={scope.userCount}
-                onChange={(e) => setScope((s) => ({ ...s, userCount: Number(e.target.value) || 1 }))}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Locations" htmlFor="locationCount">
-              <input
-                id="locationCount"
-                name="locationCount"
-                type="number"
-                min={1}
-                value={scope.locationCount}
-                onChange={(e) => setScope((s) => ({ ...s, locationCount: Number(e.target.value) || 1 }))}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Form pages" htmlFor="formPageCount">
-              <input
-                id="formPageCount"
-                name="formPageCount"
-                type="number"
-                min={0}
-                value={scope.formPageCount}
-                onChange={(e) => setScope((s) => ({ ...s, formPageCount: Number(e.target.value) || 0 }))}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Trainings / wk" htmlFor="trainingsPerWeek">
-              <input
-                id="trainingsPerWeek"
-                name="trainingsPerWeek"
-                type="number"
-                min={0}
-                value={scope.trainingsPerWeek}
-                onChange={(e) => setScope((s) => ({ ...s, trainingsPerWeek: Number(e.target.value) || 0 }))}
-                className={inputClass}
-              />
-            </Field>
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {lineKeys.map((key) => (
-              <label key={key} className="flex items-center gap-1.5 text-[12.5px] text-ink-2">
-                <input
-                  type="checkbox"
-                  name="serviceLines"
-                  value={key}
-                  checked={scope.serviceLines.includes(key)}
-                  onChange={() => toggleServiceLine(key)}
-                />
-                {lineLabels[key]}
-              </label>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-4 text-[12.5px] text-ink-2">
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                name="stateCompliance"
-                checked={scope.stateCompliance}
-                onChange={(e) => setScope((s) => ({ ...s, stateCompliance: e.target.checked }))}
-              />
-              State compliance
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                name="minimalOrgStructure"
-                checked={scope.minimalOrgStructure}
-                onChange={(e) => setScope((s) => ({ ...s, minimalOrgStructure: e.target.checked }))}
-              />
-              Minimal org structure (+10h)
-            </label>
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                name="intakeAssistant"
-                checked={scope.intakeAssistant}
-                onChange={(e) => setScope((s) => ({ ...s, intakeAssistant: e.target.checked }))}
-              />
-              Intake Assistant (+2h)
-            </label>
-          </div>
+          <ForecastScopeFields scope={scope} onChange={setScope} lineLabels={lineLabels} />
         </section>
 
         <AnalyticsExcludeToggle />

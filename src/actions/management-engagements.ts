@@ -621,6 +621,33 @@ async function rosterGoLivePlan(
   };
 }
 
+/** Same scope, hours, and go-live Forecast+ stores. Used by New sites. */
+export async function scopeEstimateFromForm(formData: FormData) {
+  const scopeInput = scopeFromForm(formData);
+  const kickoffDate = parseDateInput(formData.get("kickoffDate")?.toString());
+  const requestedGoLive = parseDateInput(formData.get("targetGoLiveDate")?.toString());
+  const plan = await rosterGoLivePlan(scopeInput, kickoffDate, formData, requestedGoLive);
+  return {
+    kickoffDate,
+    targetGoLiveDate: plan.goLive,
+    estimatedHours: plan.estimatedHours,
+    scope: {
+      userCount: scopeInput.userCount,
+      locationCount: scopeInput.locationCount,
+      formPageCount: scopeInput.formPageCount,
+      trainingsPerWeek: scopeInput.trainingsPerWeek,
+      serviceLines: scopeInput.serviceLines,
+      stateCompliance: scopeInput.stateCompliance,
+      minimalOrgStructure: scopeInput.minimalOrgStructure,
+      intakeAssistant: scopeInput.intakeAssistant,
+      complexityTier: complexityTier(scopeInput),
+      estimatedHours: plan.estimatedHours,
+      discoveryScenario: plan.scenario,
+      skipUsFederalHolidays: plan.skipUsFederalHolidays,
+    },
+  };
+}
+
 export async function createEngagement(
   _prev: ActionState,
   formData: FormData,
